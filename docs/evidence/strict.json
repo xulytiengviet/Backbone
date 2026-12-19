@@ -1,0 +1,57 @@
+{
+  "schema": "backbone-t5/1",
+  "target": "vieneu_backbone_shared.data",
+  "group": 100,
+  "record_bytes": 24,
+  "source_bytes": 415319040,
+  "source_sha256": "c7c072193db33d0542457e2612c7272c44c4279d1cafaf0aa4c379964911db2f",
+  "reconstructed_sha256": "d30606a778a5b81094294721fe5ae804297cfdb3b602c1241c942dbb0f7da8c9",
+  "payload_sha256": "01cd4ff6828741e3bcc7212a6eae322f0c3b295f940c0109ba5249eb9858647b",
+  "payload_bytes": 24920544,
+  "ternary_weights": 103829760,
+  "nonternary_source_bytes": 0,
+  "relative_l2": 0.44013935911128216,
+  "rmse": 0.019314682775814444,
+  "policy": "all-f32",
+  "graphs": {
+    "vieneu_prefill.onnx": "27f8b064f6b57b5448e95d095f1959588c005d614678045c2b97ecccf3b7a0f7",
+    "vieneu_decode_step.onnx": "bedc379cea61ea5d616312750d95ad3924e055856662d19187a889a5edc24ceb",
+    "vieneu_acoustic_cached.onnx": "f631e3387c788c3d8b9a5ac5df94952af5bc4c4d1049ff8a751e76a246fff2d4"
+  },
+  "status": "experimental; no quality equivalence claim",
+  "local_zip_sha256": "441a6c0d68a76ad7bce8d286b8c554d3997e7d7309508947e94229b7912763db",
+  "local_zip_bytes": 23989893,
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "onnx": "1.20.0",
+    "onnxruntime": "1.23.2",
+    "platform": "Linux"
+  },
+  "audio_smoke": {
+    "text": "Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.",
+    "seed": 2026,
+    "coco_revision": "7495899a31db08d5d8d94410de5a3ef47b5d75d3",
+    "voice": "Hải Đăng",
+    "quality": "NOT VALIDATED: no ASR CER/WER, AB/MOS, speaker similarity or native packed graph test",
+    "backend": "ONNX CPU; T5 restored to FP32",
+    "fp32": {
+      "status": "PASS waveform smoke only",
+      "seconds": 2.32,
+      "rms": 0.10400692241101223,
+      "peak": 0.8259389400482178,
+      "load_seconds": 1.873945914999922,
+      "generation_seconds": 1.6671018499999946,
+      "sample_rate_hz": 48000
+    },
+    "t5_reconstructed_fp32": {
+      "status": "PASS waveform smoke only",
+      "seconds": 7.36,
+      "rms": 0.08982184888212498,
+      "peak": 0.8663781881332397,
+      "load_seconds": 1.3101344240000117,
+      "generation_seconds": 4.099256289999971,
+      "sample_rate_hz": 48000
+    }
+  }
+}

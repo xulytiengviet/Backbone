@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+model-cache/
+*.onnx
+*.data
+*.npz
+*.wav
+payload.bin

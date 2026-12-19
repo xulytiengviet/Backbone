@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.16)
+project(backbone_t5 VERSION 0.1.0 LANGUAGES C)
+add_library(backbone_t5 STATIC backbone_t5.c)
+target_include_directories(backbone_t5 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+set_target_properties(backbone_t5 PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)

@@ -1,0 +1,85 @@
+name: Real VieNeu T5 research pack
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backbone/**'
+      - 'tools/**'
+      - '.github/workflows/trit-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: backbone-real-model
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[test]" sea-g2p==0.11.0 tokenizers==0.21.4
+      - uses: actions/cache@v4
+        with:
+          path: cache/objects
+          key: coco-v1-fp32-${{ hashFiles('backbone/assets/coco-v1.1.0.json') }}
+      - name: Verify and fetch pinned source assets
+        run: |
+          python -m backbone ensure --home cache
+          python -m backbone verify cache/models/vieneu-v3-turbo-coco-fp32-v1
+      - name: Quantize actual Backbone tensor matrices
+        run: |
+          python -m backbone quantize cache/models/vieneu-v3-turbo-coco-fp32-v1 work/pack
+          python -m backbone inspect work/pack
+          python -m backbone materialize work/pack cache/models/vieneu-v3-turbo-coco-fp32-v1 work/reconstructed
+          python tools/package.py work/pack dist/VieNeu-Backbone-T5-experimental.zip
+          cp work/pack/manifest.json dist/model-report.json
+          python -m backbone quantize cache/models/vieneu-v3-turbo-coco-fp32-v1 work/pack-all --all-f32
+          python -m backbone materialize work/pack-all cache/models/vieneu-v3-turbo-coco-fp32-v1 work/reconstructed-all
+          python tools/package.py work/pack-all dist/VieNeu-Backbone-T5-all-experimental.zip
+          cp work/pack-all/manifest.json dist/model-report-all.json
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+      - name: Checkout exact Coco runtime
+        uses: actions/checkout@v4
+        with:
+          repository: xulytiengviet/coco
+          ref: 7495899a31db08d5d8d94410de5a3ef47b5d75d3
+          path: coco-upstream
+      - name: Real preset speech smoke (not quality certification)
+        id: speech
+        continue-on-error: true
+        run: python tools/evaluate.py coco-upstream cache/models/vieneu-v3-turbo-coco-fp32-v1 work/reconstructed dist/hybrid
+      - name: Strict all-FLOAT speech smoke
+        continue-on-error: true
+        run: python tools/evaluate.py coco-upstream cache/models/vieneu-v3-turbo-coco-fp32-v1 work/reconstructed-all dist/strict
+      - name: Record release evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for mode in ["hybrid","strict"]:
+              p=Path("dist")/mode/"audio-smoke.json"
+              if not p.exists():
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_text(json.dumps({"status":"NOT COMPLETED","quality":"NOT VALIDATED"})+"\n")
+              for f in p.parent.iterdir():
+                  f.rename(Path("dist")/(mode+"-"+f.name))
+              p.parent.rmdir()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backbone-t5-research-${{ github.run_number }}
+          path: dist/
+      - name: Publish experimental model (never stable)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="t5-experimental-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Backbone T5 research pack $GITHUB_RUN_NUMBER" --notes "Experimental, lossy ternary weights only. See model-report*.json and *-audio-smoke.json; no intelligibility, cloning, speed or quality equivalence certification. Original Coco/VieNeu assets remain recommended for production. The ONNX compatibility view reconstructs FP32 on disk." dist/*
