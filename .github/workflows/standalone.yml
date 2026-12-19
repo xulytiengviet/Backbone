@@ -1,0 +1,171 @@
+name: Backbone standalone native SDK and model
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backbone/**'
+      - 'native/**'
+      - 'sdk/rust/**'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/workflows/standalone.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backbone-standalone
+  cancel-in-progress: false
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[test]"
+      - run: python -m unittest discover -s tests -v
+      - run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/native --config Release
+      - run: cmake --install build/native --config Release --prefix dist/native
+      - shell: bash
+        run: |
+          python tests/bundle_fixture.py build/fixture.bbm
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            python tests/native_bundle_test.py dist/native/bin/backbone.dll
+            dist/native/bin/bbinspect.exe build/fixture.bbm
+            echo "BACKBONE_LIB_DIR=$(cygpath -w "$PWD/dist/native/lib")" >> "$GITHUB_ENV"
+            echo "BACKBONE_FIXTURE=$(cygpath -w "$PWD/build/fixture.bbm")" >> "$GITHUB_ENV"
+            cygpath -w "$PWD/dist/native/bin" >> "$GITHUB_PATH"
+          else
+            python tests/native_bundle_test.py dist/native/lib/libbackbone.so
+            dist/native/bin/bbinspect build/fixture.bbm
+            echo "BACKBONE_LIB_DIR=$PWD/dist/native/lib" >> "$GITHUB_ENV"
+            echo "BACKBONE_FIXTURE=$PWD/build/fixture.bbm" >> "$GITHUB_ENV"
+            echo "LD_LIBRARY_PATH=$PWD/dist/native/lib" >> "$GITHUB_ENV"
+          fi
+      - run: rustc --version
+      - run: cargo test --manifest-path sdk/rust/Cargo.toml --all-targets
+      - if: runner.os == 'Windows'
+        name: Verify one-time offline per-user install
+        shell: pwsh
+        run: |
+          Copy-Item installers/Install-Backbone.ps1 dist/native/Install-Backbone.ps1
+          $hash = (Get-FileHash build/fixture.bbm -Algorithm SHA256).Hash
+          & dist/native/Install-Backbone.ps1 -ModelPath build/fixture.bbm -ExpectedSha256 $hash -StoreRoot build/shared
+          & dist/native/Install-Backbone.ps1 -ModelPath build/fixture.bbm -ExpectedSha256 $hash -StoreRoot build/shared
+          $cfg = Get-Content build/shared/runtime.json -Raw | ConvertFrom-Json
+          & (Join-Path (Split-Path $cfg.library) 'bbinspect.exe') $cfg.model
+          if ($LASTEXITCODE -ne 0) { throw 'Installed verification failed' }
+          if ((Get-ChildItem build/shared/model-packs -File).Count -ne 1) { throw 'Duplicate model file' }
+      - name: Package native system library
+        shell: bash
+        run: |
+          cp LICENSE dist/native/
+          if [[ "${{ runner.os }}" == "Windows" ]]; then cp installers/Install-Backbone.ps1 dist/native/; fi
+          cp docs/BBMOD2.md dist/native/
+          mkdir -p dist/native/rust-sdk
+          cp sdk/rust/Cargo.toml sdk/rust/build.rs dist/native/rust-sdk/
+          cp -r sdk/rust/src sdk/rust/examples dist/native/rust-sdk/
+          mkdir -p packages
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            python -c 'import shutil;shutil.make_archive("packages/Backbone-Native-Windows-x64","zip","dist/native")'
+          else
+            tar -C dist/native -czf packages/Backbone-Native-Linux-x64.tar.gz .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backbone-native-${{ runner.os }}
+          path: packages/*
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[test]" sea-g2p==0.11.0 tokenizers==0.21.4
+      - uses: actions/checkout@v4
+        with:
+          repository: xulytiengviet/coco
+          ref: 7495899a31db08d5d8d94410de5a3ef47b5d75d3
+          path: coco-upstream
+      - uses: actions/cache@v4
+        with:
+          path: cache/objects
+          key: coco-v1-fp32-${{ hashFiles('backbone/assets/coco-v1.1.0.json') }}
+      - run: python -m backbone ensure --home cache
+      - name: Build complete offline BBMOD2 model packs
+        run: |
+          mkdir -p dist
+          source=cache/models/vieneu-v3-turbo-coco-fp32-v1
+          voices=coco-upstream/studio/engine/turbo/voices.json
+          python -m backbone.bundle_cli build "$source" dist/Backbone-Full-T5.bbm --preset-catalog "$voices" > dist/full-report.json
+          python -m backbone.bundle_cli build "$source" dist/Backbone-Hybrid.bbm --mode backbone-t5 --preset-catalog "$voices" > dist/hybrid-report.json
+          python -m backbone.bundle_cli verify dist/Backbone-Full-T5.bbm
+          python -m backbone.bundle_cli verify dist/Backbone-Hybrid.bbm
+      - name: Native C++ operations directly on real packed tensors
+        run: |
+          set -euo pipefail
+          cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native
+          python tests/native_bundle_test.py build/native/libbackbone.so dist/Backbone-Full-T5.bbm | tee dist/native-real-report.txt
+          build/native/bbinspect dist/Backbone-Full-T5.bbm > dist/native-index.txt
+      - name: Offline compatibility export (no source assets)
+        run: |
+          python -m backbone.bundle_cli export dist/Backbone-Full-T5.bbm work/full
+          python -m backbone.bundle_cli export dist/Backbone-Hybrid.bbm work/hybrid
+      - name: Real preset audio smoke (not quality certification)
+        continue-on-error: true
+        run: python tools/evaluate.py coco-upstream cache/models/vieneu-v3-turbo-coco-fp32-v1 work/full dist/full
+      - name: Hybrid preset audio smoke
+        continue-on-error: true
+        run: python tools/evaluate.py coco-upstream cache/models/vieneu-v3-turbo-coco-fp32-v1 work/hybrid dist/hybrid
+      - name: Record audio outcomes and attribution
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for mode in ["full","hybrid"]:
+              p=Path("dist")/mode/"audio-smoke.json"
+              if not p.exists():
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_text(json.dumps({"status":"NOT COMPLETED","quality":"NOT VALIDATED"})+"\n")
+              for f in p.parent.iterdir():
+                  f.rename(Path("dist")/(mode+"-"+f.name))
+              p.parent.rmdir()
+          PY
+          cp docs/BBMOD2.md dist/BBMOD2.md
+          cp docs/PROVENANCE.md dist/PROVENANCE.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backbone-standalone-model
+          path: dist/
+  publish:
+    needs: [native,model]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: backbone-*
+          path: dist
+          merge-multiple: true
+      - name: Publish standalone experimental release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum *.bbm *.zip *.tar.gz > SHA256SUMS.txt)
+          tag="standalone-v0.2.0-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Backbone v0.2.0 Standalone research pack" --notes "Self-contained BBMOD2 data packs and native C++ ABI with Rust SDK. No original model download required to open and execute packed tensor operations. Full-T5 audio quality not certified; experimental only. Full speech synthesis still requires a compatibility export and ONNX graph runner. See reports and docs." dist/*

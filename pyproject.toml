@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cvnss-backbone"
-version = "0.1.0"
+version = "0.2.0"
 description = "Verified shared VieNeu model assets and experimental CDCABI T5 conversion"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
@@ -16,6 +16,7 @@ test = ["numpy==2.2.6", "onnx==1.20.0", "onnxruntime==1.23.2"]
 
 [project.scripts]
 backbone = "backbone.__main__:main"
+backbone-bundle = "backbone.bundle_cli:main"
 
 [tool.setuptools]
 packages = ["backbone"]

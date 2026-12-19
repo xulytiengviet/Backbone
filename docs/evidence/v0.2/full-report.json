@@ -1,0 +1,89 @@
+{
+  "schema": "backbone-standalone/2",
+  "mode": "full-t5",
+  "source_bytes": 520661768,
+  "bundle_bytes": 34788819,
+  "bundle_sha256": "02f3d8f7fc0a02e6a48f476db03d8140df7d681d33aa6d91210b9b34898dfdcf",
+  "sections": 341,
+  "files": {
+    "LICENSE": {
+      "source_bytes": 11357,
+      "stored_bytes": 11357,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "NOTICE": {
+      "source_bytes": 171,
+      "stored_bytes": 171,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "config.json": {
+      "source_bytes": 2152,
+      "stored_bytes": 2152,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "tokenizer.json": {
+      "source_bytes": 22320,
+      "stored_bytes": 22320,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "vieneu_acoustic_cached.onnx": {
+      "source_bytes": 7207223,
+      "stored_bytes": 1810702,
+      "t5_weights": 7090944,
+      "type": "onnx"
+    },
+    "vieneu_backbone_shared.data": {
+      "source_bytes": 415319040,
+      "stored_bytes": 24998112,
+      "t5_weights": 103809024,
+      "type": "external"
+    },
+    "vieneu_decode_step.onnx": {
+      "source_bytes": 306134,
+      "stored_bytes": 306134,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "vieneu_prefill.onnx": {
+      "source_bytes": 324499,
+      "stored_bytes": 324499,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "vieneu_v3_heads.npz": {
+      "source_bytes": 52219622,
+      "stored_bytes": 3141772,
+      "t5_weights": 13052160,
+      "type": "npz"
+    },
+    "codec_browser_onnx_meta.json": {
+      "source_bytes": 17036,
+      "stored_bytes": 17036,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "moss_audio_tokenizer_decode_full.onnx": {
+      "source_bytes": 681902,
+      "stored_bytes": 681902,
+      "t5_weights": 0,
+      "type": "raw"
+    },
+    "moss_audio_tokenizer_decode_shared.data": {
+      "source_bytes": 44198912,
+      "stored_bytes": 2755928,
+      "t5_weights": 11022336,
+      "type": "external"
+    },
+    "moss_audio_tokenizer_decode_step.onnx": {
+      "source_bytes": 351400,
+      "stored_bytes": 351400,
+      "t5_weights": 0,
+      "type": "raw"
+    }
+  },
+  "status": "data integrity PASS; audio quality not certified"
+}

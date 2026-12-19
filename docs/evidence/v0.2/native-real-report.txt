@@ -1,0 +1,66 @@
+{'entry': 'test/matrix', 'shape': [3, 103], 'operator': 'matvec', 'status': 'PASS'}
+{'entry': 'test/rawmatrix', 'shape': [3, 103], 'operator': 'matvec', 'status': 'PASS'}
+{'entry': 'test/matrix', 'shape': [3, 103], 'operator': 'gather', 'status': 'PASS'}
+{'entry': 'test/conv', 'shape': [3, 2, 3], 'operator': 'conv', 'status': 'PASS'}
+{
+  "native_real_tensor_tests": [
+    {
+      "entry": "backbone/00057",
+      "shape": [
+        768,
+        256
+      ],
+      "operator": "matvec",
+      "status": "PASS"
+    },
+    {
+      "entry": "acoustic/00001",
+      "shape": [
+        17,
+        768
+      ],
+      "operator": "matvec",
+      "status": "PASS"
+    },
+    {
+      "entry": "codec/00245",
+      "shape": [
+        512,
+        8,
+        1
+      ],
+      "operator": "conv",
+      "status": "PASS"
+    },
+    {
+      "entry": "acoustic/00002",
+      "shape": [
+        768,
+        2304
+      ],
+      "operator": "matvec",
+      "status": "PASS"
+    },
+    {
+      "entry": "heads/text_emb",
+      "shape": [
+        419,
+        768
+      ],
+      "operator": "matvec",
+      "status": "PASS"
+    },
+    {
+      "entry": "heads/audio_emb",
+      "shape": [
+        16,
+        1024,
+        768
+      ],
+      "operator": "gather",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "scope": "individual native operators only; not full native TTS"
+}

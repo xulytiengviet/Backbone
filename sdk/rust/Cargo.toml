@@ -1,0 +1,11 @@
+[package]
+name = "cvnss-backbone"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Safe Rust bindings for the standalone Backbone C ABI"
+build = "build.rs"
+
+[lib]
+name = "backbone"
+path = "src/lib.rs"

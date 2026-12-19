@@ -20,3 +20,15 @@
   SHA-256. Hard links are used when supported; a file copy is the fallback.
   Treat both object files and materialized views as immutable. Verify before
   use and never edit them in place; changes to a hard link affect the object.
+
+## Standalone v0.2
+
+BBMOD2 includes the same pinned 13 assets as the original Coco manifest,
+transformed locally for research. The released preset catalog has SHA-256
+16c4fb501f6ce07a3a39f6a95cc745c76879c163f1470b7ef579ffac2cef8832,
+from the pinned Coco commit listed above. VieNeu and MOSS model identities
+remain in the manifest and original VieNeu LICENSE/NOTICE are embedded.
+MOSS source: https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX.
+The model pack is derivative data; no claim of newly trained weights or
+exclusive model rights. Preserve upstream license/notice and provenance
+when redistributing. Native C++/Rust code in this repo is Apache-2.0.

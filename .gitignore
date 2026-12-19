@@ -10,3 +10,7 @@ model-cache/
 *.npz
 *.wav
 payload.bin
+*.bbm
+target/
+cache/
+sdk/rust/Cargo.lock

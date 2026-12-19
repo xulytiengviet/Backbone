@@ -1,4 +1,73 @@
-# Backbone • CVNSS4.0 shared AI model core
+# Backbone v0.2.0 — Standalone Native AI System Library
+
+**Research preview** · [Releases](https://github.com/xulytiengviet/Backbone/releases) · [CI](https://github.com/xulytiengviet/Backbone/actions)
+
+Một thư viện C++17 có ABI C v2, Rust SDK và kho model BBMOD2 độc lập.
+Các ứng dụng có thể dùng chung một DLL và một tệp model, cài theo người dùng.
+Không phải tải lại bốn tệp trọng số gốc khi đã có gói BBMOD2.
+
+## Kết quả thực nghiệm trên chính VieNeu/MOSS
+
+| Thành phần | Nguồn (byte) | Full-T5 payload (byte) |
+|---|---:|---:|
+| Backbone | 415,319,040 | 24,998,112 |
+| Heads | 52,219,622 | 3,141,772 |
+| MOSS decoder | 44,198,912 | 2,755,928 |
+| Acoustic ONNX | 7,207,223 | 1,810,702 |
+| **Toàn bộ 13 tài nguyên + index + preset** | **520,661,768** | **34,788,819** |
+
+Full-T5 lượng tử hóa 134,974,464 giá trị trọng số (ma trận FP32 và
+mã INT8 acoustic), giảm khoảng 93.32% so với tổng 13 tài nguyên gốc.
+Hybrid BBMOD2 (chỉ Backbone T5) là 130,600,042 byte.
+Bản Full-T5 có 341 section, kiểm tra SHA-256 qua C++ bản địa.
+Số dung lượng cuối cùng bao gồm catalog giọng sẵn 25 preset đã xác minh
+và phần metadata; không gồm runtime cài đặt.
+
+**Giới hạn chất lượng**: smoke test FP32 2.32s, Hybrid 2.56s, Full-T5
+1.04s cho cùng một câu. Full-T5 có dấu hiệu cắt ngắn lời, không dùng
+production; Hybrid chưa đạt kiểm định CER/WER/MOS/SECS. Native chứng minh
+các toán tử trên tensor thật; chưa thực hiện toàn bộ graph TTS trên trit.
+
+## Tách bạch công nghệ
+
+- Một file BBMOD2 chứa đồ thị/cấu hình, ma trận Backbone T5, 
+  Heads (text/audio embeddings), MOSS decoder và acoustic matrix.
+- Native C++17: SHA-256, nạp model, tra cứu tensor, reusable packed handle,
+  matvec/transpose, gather embedding, Conv1D trực tiếp trên packed data.
+- Rust SDK: RAII/FFI không crate ngoài; sử dụng C ABI chung.
+- Cài offline trên Windows: Install-Backbone.ps1 xác minh hash, không admin,
+  không sửa PATH, lưu DLL và model theo SHA-256; runtime.json là điểm khám phá.
+- Các app chưa được sửa. Coco/TTS-Rust cần adapter gọi ABI/descriptor.
+- TTS end-to-end vẫn phải export gần đúng về layout ONNX và chạy graph
+  tương thích. Native không phụ thuộc ONNX/Python cho các toán tử riêng.
+  Không tự nhận là mô hình độc lập với VieNeu/MOSS về đào tạo. Clone riêng
+  chưa có encoder, denoiser hoặc SEA-G2P trong bundle.
+
+## Hướng dẫn
+
+[Đặc tả BBMOD2 + C ABI + cài đặt](docs/BBMOD2.md) ·
+[Rust SDK](sdk/rust/) · [Native ABI header](native/backbone.h) ·
+[Báo cáo thực nghiệm v0.2](docs/evidence/v0.2/)
+
+Windows tải archive native và một pack BBMOD2 từ cùng release. Xác minh
+SHA256SUMS, giải nén native, chạy Install-Backbone.ps1 với đường dẫn pack
+và SHA-256 chính thức. Không tải lại model gốc hoặc các file 415 MB.
+Các ứng dụng đọc %LOCALAPPDATA%/CVNSS4.0/Backbone/runtime.json.
+Không thay đổi mô hình hoặc DLL tại chỗ, mỗi bản cập nhật dùng content hash mới.
+
+## Nghiệm thu tiếp theo
+
+- [x] Định dạng model độc lập, không cần tải lại nguồn khi đã có pack.
+- [x] Kernel native trực tiếp trên tensor thực của bốn thành phần.
+- [x] Bộ cài dùng chung theo người dùng, Rust FFI; CI Windows/Linux.
+- [ ] Graph executor native hoàn chỉnh: transformer/KV/attention,
+  dynamic acoustic quantization, MOSS decoder đầy đủ.
+- [ ] QAT và đánh giá chất lượng TTS/clone trước khi công bố stable.
+- [ ] Tích hợp consumer Coco và TTS-Rust, test Windows vật lý.
+
+---
+
+# v0.1.0 — Previous T5 Backbone-only experiment
 
 **v0.1.0 — Research preview** | [Releases](https://github.com/xulytiengviet/Backbone/releases) | [CI](https://github.com/xulytiengviet/Backbone/actions)
 

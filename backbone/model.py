@@ -30,17 +30,17 @@ def tensors(msg):
             else:
                 yield from tensors(value)
 
-def ranges(directory, all_f32=False):
+def ranges(directory, all_f32=False, *, target=TARGET, graph_names=GRAPH_NAMES):
     directory = Path(directory)
-    size = (directory/TARGET).stat().st_size
+    size = (directory/target).stat().st_size
     found = {}
-    for graph in GRAPH_NAMES:
+    for graph in graph_names:
         model = onnx.load(str(directory/graph), load_external_data=False)
         for tensor in tensors(model):
             entries = list(tensor.external_data)
             attrs = {e.key:e.value for e in entries}
-            if attrs.get("location") != TARGET:
-                if Path(attrs.get("location", "")).name == TARGET:
+            if attrs.get("location") != target:
+                if Path(attrs.get("location", "")).name == target:
                     raise ValueError("noncanonical external location")
                 continue
             if len(attrs)!=len(entries):

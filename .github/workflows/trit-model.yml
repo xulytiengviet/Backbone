@@ -1,11 +1,5 @@
 name: Real VieNeu T5 research pack
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backbone/**'
-      - 'tools/**'
-      - '.github/workflows/trit-model.yml'
   workflow_dispatch:
 permissions:
   contents: write

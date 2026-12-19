@@ -1,0 +1,26 @@
+{
+  "text": "Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.",
+  "seed": 2026,
+  "coco_revision": "7495899a31db08d5d8d94410de5a3ef47b5d75d3",
+  "voice": "Hải Đăng",
+  "quality": "NOT VALIDATED: no ASR CER/WER, AB/MOS, speaker similarity or native packed graph test",
+  "backend": "ONNX CPU; T5 restored to FP32",
+  "fp32": {
+    "status": "PASS waveform smoke only",
+    "seconds": 2.32,
+    "rms": 0.10400692241101224,
+    "peak": 0.8259389400482178,
+    "load_seconds": 2.58313882799996,
+    "generation_seconds": 1.3396395480000365,
+    "sample_rate_hz": 48000
+  },
+  "t5_reconstructed_fp32": {
+    "status": "PASS waveform smoke only",
+    "seconds": 2.56,
+    "rms": 0.10504816886064708,
+    "peak": 0.9383963942527771,
+    "load_seconds": 1.3984436099999584,
+    "generation_seconds": 1.326915443999951,
+    "sample_rate_hz": 48000
+  }
+}
