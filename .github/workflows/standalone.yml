@@ -6,6 +6,7 @@ on:
       - 'backbone/**'
       - 'native/**'
       - 'sdk/rust/**'
+      - 'installers/**'
       - 'tests/**'
       - 'tools/**'
       - '.github/workflows/standalone.yml'
@@ -55,9 +56,10 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item installers/Install-Backbone.ps1 dist/native/Install-Backbone.ps1
-          $hash = (Get-FileHash build/fixture.bbm -Algorithm SHA256).Hash
-          & dist/native/Install-Backbone.ps1 -ModelPath build/fixture.bbm -ExpectedSha256 $hash -StoreRoot build/shared
-          & dist/native/Install-Backbone.ps1 -ModelPath build/fixture.bbm -ExpectedSha256 $hash -StoreRoot build/shared
+          Copy-Item build/fixture.bbm 'build/mô hình.bbm'
+          $hash = (Get-FileHash 'build/mô hình.bbm' -Algorithm SHA256).Hash
+          & dist/native/Install-Backbone.ps1 -ModelPath 'build/mô hình.bbm' -ExpectedSha256 $hash -StoreRoot build/shared
+          & dist/native/Install-Backbone.ps1 -ModelPath 'build/mô hình.bbm' -ExpectedSha256 $hash -StoreRoot build/shared
           $cfg = Get-Content build/shared/runtime.json -Raw | ConvertFrom-Json
           & (Join-Path (Split-Path $cfg.library) 'bbinspect.exe') $cfg.model
           if ($LASTEXITCODE -ne 0) { throw 'Installed verification failed' }

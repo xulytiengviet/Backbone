@@ -64,7 +64,11 @@ $dest = Join-Path $StoreRoot 'runtime.json'
 $tmp = $dest + '.tmp.' + [Guid]::NewGuid().ToString('N')
 try {
     $config | ConvertTo-Json | Set-Content -LiteralPath $tmp -Encoding UTF8
-    if (Test-Path -LiteralPath $dest) { [IO.File]::Replace($tmp,$dest,$null) }
+    if (Test-Path -LiteralPath $dest) {
+        $backup = $dest + '.bak.' + [Guid]::NewGuid().ToString('N')
+        try { [IO.File]::Replace($tmp,$dest,$backup) }
+        finally { if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force } }
+    }
     else { [IO.File]::Move($tmp,$dest) }
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }

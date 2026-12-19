@@ -1,8 +1,15 @@
 #include "backbone.h"
 #include <cstdio>
+#include <filesystem>
+#include <string>
+#if defined(_WIN32)
+int wmain(int argc,wchar_t **argv){
+#else
 int main(int argc,char **argv){
+#endif
     if(argc!=2){std::fprintf(stderr,"usage: bbinspect model.bbm\n");return 2;}
-    bb_model *m=nullptr;int s=bb_model_open(argv[1],&m);
+    std::string utf8=std::filesystem::path(argv[1]).u8string();
+    bb_model *m=nullptr;int s=bb_model_open(utf8.c_str(),&m);
     if(s){std::fprintf(stderr,"open: %d\n",s);return 1;}
     s=bb_model_verify(m);if(s){std::fprintf(stderr,"verify: %d\n",s);bb_model_close(m);return 1;}
     uint32_t count=0;bb_model_count(m,&count);
