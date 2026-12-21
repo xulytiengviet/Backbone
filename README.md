@@ -180,3 +180,14 @@ client in HTML and use one local BBMOD2 model via a shared loopback
 speech compatibility service. Includes example page, WAV API, preset
 voices and token/CORS controls. Requires Python/ONNX compatibility
 runtime once on the PC; no per-page model downloads. Research only.
+
+## Backbone Connect — one-click Windows x64
+
+[Voice Studio](https://xulytiengviet.github.io/Backbone/) ·
+[Download Backbone-Connect.exe](https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect.exe) (26 KB launcher) ·
+[Offline complete kit](https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect-Offline-Windows-x64.zip) (223 MB).
+Launch automatically prepares and verifies the shared runtime/model and opens
+the browser with one-use pairing, no manual token. Read [Connect documentation](sdk/connect/README.md).
+Embedded Windows inference and pairing smoke passed:
+[CI](https://github.com/xulytiengviet/Backbone/actions/runs/50712164294).
+Still experimental ONNX compatibility, not full browser-native TTS.
