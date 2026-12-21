@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Backbone Voice Studio — thử nghiệm TTS tiếng Việt dùng chung model BBMOD2 qua SDK JavaScript.">
+  <meta name="theme-color" content="#f3f6fa">
+  <title>Backbone Voice Studio · Demo TTS tiếng Việt</title>
+  <link rel="stylesheet" href="./site/style.css">
+  <script defer src="./sdk/web/backbone.js"></script>
+  <script defer src="./site/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="nav-inner">
+      <a class="brand" href="./" aria-label="Backbone Voice Studio"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Backbone<span class="brand-sub">Voice Studio</span></span></a>
+      <nav aria-label="Điều hướng"><a href="#studio">Studio</a><a href="#setup">Cài đặt</a><a href="#developers">SDK</a></nav>
+      <a class="github-link" href="https://github.com/xulytiengviet/Backbone" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">Backbone v0.2.0 · Web SDK v0.1.0</p><h1>Tổng hợp giọng nói<br class="desktop-break"> tiếng Việt.</h1><p class="lead">Tạo âm thanh từ văn bản bằng một kho model AI dùng chung trên PC. Website chỉ tải SDK JavaScript, không tải trọng số lên trình duyệt.</p></div>
+      <div class="intro-metrics"><div><strong>5,37 KB</strong><span>SDK JavaScript</span></div><div><strong>48 kHz</strong><span>WAV PCM16</span></div><div><strong>25</strong><span>Giọng preset trong bản Hybrid</span></div></div>
+    </section>
+
+    <div class="layout">
+      <section class="card studio" id="studio" aria-labelledby="studio-title">
+        <div class="card-heading"><div><h2 id="studio-title">Tạo giọng nói</h2><p>Nhập văn bản và chọn giọng từ runtime đang kết nối.</p></div><span id="runtime-badge" class="status-pill"><span></span>Chưa kết nối</span></div>
+        <label for="text">Văn bản tiếng Việt <span id="count" class="count">0/240</span></label>
+        <textarea id="text" rows="6" maxlength="240">Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.</textarea>
+        <div class="text-tools"><button class="link-button" id="example" type="button">Dùng câu mẫu</button><button class="link-button" id="clear" type="button">Xóa văn bản</button></div>
+        <label for="voice">Giọng đọc</label>
+        <select id="voice" disabled><option value="">Kết nối Backbone để chọn giọng</option></select>
+        <div class="actions"><button class="primary" id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Dừng chờ</button></div>
+        <p id="generation-status" class="feedback" role="status" aria-live="polite">Để tạo audio mới, hãy kết nối dịch vụ ở bên cạnh.</p>
+        <div class="output" aria-labelledby="output-title">
+          <div class="output-heading"><h3 id="output-title">Kết quả tổng hợp</h3><span id="output-info">Chưa có audio</span></div>
+          <audio id="result-audio" controls preload="none" aria-label="Audio vừa tạo"></audio>
+          <div class="output-actions"><button id="stop-audio" class="secondary small" disabled>Dừng phát</button><button id="download" class="secondary small" disabled>Tải WAV</button></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card connect" id="setup" aria-labelledby="setup-title">
+          <div class="card-heading"><div><h2 id="setup-title">Kết nối Backbone</h2><p>Runtime nội bộ trên PC</p></div><span class="local-icon" aria-hidden="true">◉</span></div>
+          <div class="endpoint"><span>Địa chỉ runtime</span><code>127.0.0.1:8765</code></div>
+          <label for="token">Token phiên làm việc</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Dán token từ cửa sổ dịch vụ">
+          <div class="connect-actions"><button id="connect" class="primary">Kết nối</button><button id="disconnect" class="secondary" disabled>Ngắt</button></div>
+          <p id="connection-status" role="status" aria-live="polite" class="feedback">Chưa kết nối. Token chỉ giữ trong bộ nhớ trang.</p>
+          <details class="setup-detail" open><summary>Hướng dẫn khởi động lần đầu</summary>
+            <ol>
+              <li><a href="https://github.com/xulytiengviet/Backbone/releases/download/web-sdk-v0.1.0-1/Backbone-Web-SDK.zip">Tải ZIP SDK</a> và giải nén. Cần Python 3.12 x64.</li>
+              <li>Trong thư mục vừa giải nén, cài phụ thuộc một lần:
+                <div class="command"><code>python -m pip install -r sdk/web/requirements.txt</code><button type="button" class="copy" data-copy="python -m pip install -r sdk/web/requirements.txt" aria-label="Sao chép lệnh cài phụ thuộc">Sao chép</button></div>
+              </li>
+              <li>Khởi động với model Hybrid đã cài:
+                <div class="command"><code>python sdk/web/serve.py --allow-origin https://xulytiengviet.github.io</code><button type="button" class="copy" data-copy="python sdk/web/serve.py --allow-origin https://xulytiengviet.github.io" aria-label="Sao chép lệnh chạy dịch vụ">Sao chép</button></div>
+                Nếu chưa có descriptor cài đặt, thêm <code>--model "đường-dẫn/Backbone-Hybrid.bbm"</code>. <a href="https://github.com/xulytiengviet/Backbone/releases/download/standalone-v0.2.0-2/Backbone-Hybrid.bbm">Tải Hybrid (130,6 MB)</a>.
+              </li>
+              <li>Dán token được in ra, nhấn Kết nối; cho phép truy cập mạng cục bộ nếu trình duyệt hỏi.</li>
+            </ol>
+            <p class="note">Nếu trình duyệt chặn localhost, mở <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">demo nội bộ</a>. Không cần đổi cài đặt bảo mật của trình duyệt.</p>
+          </details>
+        </section>
+        <section class="card sample" aria-labelledby="sample-title">
+          <div class="card-heading"><div><h2 id="sample-title">Nghe mẫu đã kiểm thử</h2><p>Audio có sẵn · Không cần khởi động PC runtime</p></div></div>
+          <div class="sample-meta"><span>Hải Đăng</span><span>Hybrid · 3,76 s</span></div>
+          <div id="waveform" class="waveform" aria-hidden="true"></div>
+          <audio id="sample-audio" controls preload="metadata" src="./site/sample.wav" aria-label="Mẫu giọng Hải Đăng đã tạo trong CI"></audio>
+          <p class="sample-text">“Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.”</p>
+          <a class="source-link" href="https://github.com/xulytiengviet/Backbone/actions/runs/50707217371">Nguồn: kiểm thử model thực tế ↗</a>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card developer" id="developers" aria-labelledby="dev-title">
+      <div><p class="eyebrow">Dành cho developer</p><h2 id="dev-title">Nhúng Backbone vào ứng dụng của bạn</h2><p>SDK không có thư viện JavaScript phụ thuộc. Dịch vụ localhost dùng chung model đã cài, hỗ trợ chọn giọng và trả về WAV Blob. Mỗi origin cần được cho phép và người dùng cung cấp token riêng.</p>
+        <div class="dev-links"><a class="primary" href="https://github.com/xulytiengviet/Backbone/releases/download/web-sdk-v0.1.0-1/backbone.js">Tải backbone.js</a><a class="secondary" href="https://github.com/xulytiengviet/Backbone/blob/main/sdk/web/README.md">Tài liệu SDK ↗</a></div>
+      </div>
+      <div class="code-panel"><div class="code-header"><span>JavaScript</span><button class="copy" id="copy-sdk" type="button">Sao chép</button></div><pre><code id="sdk-code">&lt;script src="./backbone.js"&gt;&lt;/script&gt;
+&lt;script type="module"&gt;
+const tts = BackboneTTS.create({
+  endpoint: "http://127.0.0.1:8765",
+  token: "TOKEN_PHIEN_CUA_BAN"
+});
+const wav = await tts.synthesize(
+  "Xin chào Việt Nam!",
+  { voice: "Hải Đăng" }
+);
+&lt;/script&gt;</code></pre><p>Không nhúng token thật vào mã nguồn công khai.</p></div>
+    </section>
+    <p class="disclaimer">Bản nghiên cứu: TTS hiện chạy thông qua Python/ONNX Runtime và kho cache tương thích trên PC. Không phải WASM TTS độc lập, chưa hỗ trợ clone giọng hoặc chứng nhận chất lượng. Audio mẫu không phải kết quả của văn bản bạn nhập.</p>
+  </main>
+  <footer><span>Backbone · CVNSS4.0</span><span><a href="https://github.com/xulytiengviet/Backbone">Mã nguồn</a> · <a href="https://github.com/xulytiengviet/Backbone/releases/tag/web-sdk-v0.1.0-1">Bản phát hành</a></span></footer>
+</body>
+</html>
