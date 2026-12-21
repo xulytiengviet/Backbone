@@ -16,11 +16,20 @@ using System.Windows.Forms;
 
 static class Program {
   [STAThread] static int Main(string[] args) {
-    if(args.Length==2 && args[0]=="--verify-package") {
-      string work=Path.Combine(Path.GetTempPath(),"BackboneVerify-"+Guid.NewGuid().ToString("N"));
-      try { Payload.ExtractVerified(args[1],work); return 0; }
+    if(args.Length==2 && (args[0]=="--verify-package" || args[0]=="--verify-install")) {
+      string work=null;
+      try {
+        if(args[0]=="--verify-install") {
+          Payload.Install(args[1]);
+          if(!Payload.ValidInstalled(Payload.Target))return 1;
+          Payload.Install(args[1]); // idempotence: reuse the verified directory
+          return Payload.ValidInstalled(Payload.Target)?0:1;
+        }
+        work=Payload.NewTemporaryDirectory("v");
+        Payload.ExtractVerified(args[1],work);return 0;
+      }
       catch { return 1; }
-      finally { if(Directory.Exists(work)) Directory.Delete(work,true); }
+      finally { if(work!=null)try{if(Directory.Exists(work))Directory.Delete(work,true);}catch{} }
     }
     bool created;
     using(var mutex=new Mutex(true,@"Local\CVNSS4.BackboneConnect",out created)) {
@@ -39,7 +48,53 @@ static class Payload {
       return String.IsNullOrWhiteSpace(v)?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CVNSS4.0","Backbone"):Path.GetFullPath(v);
     }
   }
-  public static string Target { get { return Path.Combine(Home,"connect-app",PayloadConfig.Version); } }
+  // The data home (BBMOD2 + compatibility cache) is not the executable home.
+  // .NET Framework 4.x can reject a directory >=248 or file >=260 characters
+  // even on Windows 10. Never append a release tag and a 32-character GUID
+  // to the deeply nested model home. Use a short, per-user installation root
+  // and equally short siblings for staging/rollback.
+  const int FileBudget=250, DirectoryBudget=240;
+  const int ChildLength=18; // "r-" + first 16 hex characters of archive SHA
+  static readonly Lazy<string> runtimeRoot=new Lazy<string>(SelectRuntimeRoot);
+  public static string RuntimeRoot { get { return runtimeRoot.Value; } }
+  public static string Target { get { return Path.Combine(RuntimeRoot,"r-"+PayloadConfig.Sha.Substring(0,16)); } }
+  static bool FitsBudget(string root) {
+    int dirLength=root.Length+1+ChildLength;
+    return dirLength+1+PayloadConfig.MaxRelativePath<=FileBudget &&
+      dirLength+1+PayloadConfig.MaxRelativeDirectory<=DirectoryBudget;
+  }
+  static string TryRoot(string candidate) {
+    try {
+      if(String.IsNullOrWhiteSpace(candidate))return null;
+      string root=Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
+      if(root.Length<4 || !FitsBudget(root))return null;
+      Directory.CreateDirectory(root);
+      if((File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0)return null;
+      return root;
+    }catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}catch(ArgumentException){return null;}catch(NotSupportedException){return null;}
+  }
+  static string SelectRuntimeRoot() {
+    string custom=Environment.GetEnvironmentVariable("BACKBONE_RUNTIME_HOME");
+    if(!String.IsNullOrWhiteSpace(custom)) {
+      string selected=TryRoot(custom);
+      if(selected!=null)return selected;
+      throw new PathTooLongException("BACKBONE_RUNTIME_HOME không ghi được hoặc quá dài. Chọn thư mục ngắn, thuộc tài khoản của bạn.");
+    }
+    // Per-user directories only: do not request admin or modify Windows policy.
+    foreach(string folder in new[]{Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}) {
+      if(String.IsNullOrWhiteSpace(folder))continue;
+      string selected=TryRoot(Path.Combine(folder,"BBR"));
+      if(selected!=null)return selected;
+    }
+    throw new PathTooLongException("Không đủ khoảng trống đường dẫn để cài runtime. Đặt BACKBONE_RUNTIME_HOME thành thư mục ngắn có quyền ghi.");
+  }
+  public static string NewTemporaryDirectory(string prefix) {
+    return Path.Combine(RuntimeRoot,prefix+"-"+Guid.NewGuid().ToString("N").Substring(0,16));
+  }
+  public static string NewTemporaryArchive() {
+    return Path.Combine(RuntimeRoot,"a-"+Guid.NewGuid().ToString("N").Substring(0,16)+".zip");
+  }
   static string Hex(byte[] bytes){return BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();}
   static string Sha(string path){using(var s=File.OpenRead(path))using(var h=SHA256.Create())return Hex(h.ComputeHash(s));}
   static string SafePath(string root,string relative) {
@@ -85,15 +140,15 @@ static class Payload {
   public static void Install(string archive) {
     if(ValidInstalled(Target))return;
     Directory.CreateDirectory(Path.GetDirectoryName(Target));
-    string staging=Target+".tmp."+Guid.NewGuid().ToString("N");
+    string staging=NewTemporaryDirectory("s");
     string backup=null;
     try{
       ExtractVerified(archive,staging);
-      if(Directory.Exists(Target)){backup=Target+".old."+Guid.NewGuid().ToString("N");Directory.Move(Target,backup);}
+      if(Directory.Exists(Target)){backup=NewTemporaryDirectory("o");Directory.Move(Target,backup);}
       try{Directory.Move(staging,Target);}
       catch{if(backup!=null&&!Directory.Exists(Target))Directory.Move(backup,Target);throw;}
       if(backup!=null)try{Directory.Delete(backup,true);}catch{}
-    }finally{if(Directory.Exists(staging))Directory.Delete(staging,true);}
+    }finally{try{if(Directory.Exists(staging))Directory.Delete(staging,true);}catch{}}
   }
 }
 
@@ -135,11 +190,11 @@ class ConnectForm:Form {
         string adjacent=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Backbone-Connect-Runtime.zip");
         string archive=adjacent;
         if(!File.Exists(adjacent)){
-          temp=Path.Combine(Payload.Home,"runtime-"+Guid.NewGuid().ToString("N")+".zip");
+          temp=Payload.NewTemporaryArchive();
           archive=temp;SetStatus("Đang tải runtime một lần (không tải lại ở lần sau)...");
           using(var wc=new WebClient()){
             downloader=wc;
-            wc.Headers.Add("User-Agent","Backbone-Connect/0.1");
+            wc.Headers.Add("User-Agent","Backbone-Connect/1.0-rc.2");
             wc.DownloadProgressChanged+=(s,e)=>UI(()=>{bar.Style=ProgressBarStyle.Continuous;bar.Value=Math.Max(0,Math.Min(100,e.ProgressPercentage));});
             await wc.DownloadFileTaskAsync(new Uri(PayloadConfig.Url),archive);
             downloader=null;
@@ -152,6 +207,12 @@ class ConnectForm:Form {
       if(closing)return;
       SetStatus("Đang khởi động Backbone...");
       LaunchWorker();
+    }catch(PathTooLongException e){
+      if(!closing){bar.Style=ProgressBarStyle.Continuous;bar.Value=0;
+        SetStatus("Đường dẫn cài đặt quá dài. Xem hướng dẫn trong hộp thoại.");
+        MessageBox.Show(this,"Backbone không thể cài vào đường dẫn hiện tại.\r\n"+e.Message+
+          "\r\n\r\nModel đã tải không bị xóa. Không cần thay đổi Registry hay quyền Administrator.",
+          "Backbone Connect — lỗi đường dẫn",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
     }catch(Exception e){if(!closing){bar.Style=ProgressBarStyle.Continuous;bar.Value=0;SetStatus("Lỗi: "+e.Message);}}
     finally{if(temp!=null)try{File.Delete(temp);}catch{}}
   }

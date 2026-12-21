@@ -18,6 +18,15 @@ EMBED_SHA="4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
 MODEL_URL="https://github.com/xulytiengviet/Backbone/releases/download/standalone-v0.2.0-2/Backbone-Hybrid.bbm"
 MODEL_SHA="0f71eae8995a940f2ec7173d1ca94767d4a41c3dfda94b1e4a4b7fa3bef543fb"
 
+def utf16_length(s):
+    # Match System.String.Length (the path checks in .NET Framework).
+    return len(s.encode("utf-16-le")) // 2
+
+def path_budget(paths):
+    names = [p.as_posix() for p in paths]
+    return (max(utf16_length(n) for n in names),
+            max(utf16_length(n.rpartition("/")[0]) for n in names))
+
 def sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def fetch(url,path,expected):
@@ -58,6 +67,13 @@ def bundle(tag):
     files=sorted(p for p in PAYLOAD.rglob("*") if p.is_file())
     manifest=PAYLOAD/"FILES.sha256"
     manifest.write_text("".join(f"{sha(p)}  {p.relative_to(PAYLOAD).as_posix()}\n" for p in files),encoding="utf-8")
+    max_path,max_dir=path_budget([p.relative_to(PAYLOAD) for p in files+[manifest]])
+    # Keep enough space for the per-user runtime root, short staging directory,
+    # and path separators under the legacy Win32/.NET Framework path budgets.
+    # Require a realistic C:\Users\Admin\AppData\Local\BBR root (length 32).
+    root_budget=min(250-18-2-max_path,240-18-2-max_dir)
+    if root_budget < 32:
+        raise ValueError(f"Runtime package has paths too deep for Windows: longest={max_path}, root budget={root_budget}")
     archive=DIST/"Backbone-Connect-Runtime.zip"
     with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for p in files+[manifest]:z.write(p,p.relative_to(PAYLOAD).as_posix())
@@ -71,9 +87,11 @@ def bundle(tag):
         f' public const string Sha="{sha(archive)}";\n'
         f' public const string ManifestSha="{sha(manifest)}";\n'
         f' public const long Bytes={archive.stat().st_size}L;\n'
+        f' public const int MaxRelativePath={max_path};\n'
+        f' public const int MaxRelativeDirectory={max_dir};\n'
         '}\n',encoding="utf-8")
     icon(BUILD/"connect.ico")
-    print(json.dumps({"runtime_bytes":archive.stat().st_size,"model_bytes":model.stat().st_size,"version":tag}))
+    print(json.dumps({"runtime_bytes":archive.stat().st_size,"model_bytes":model.stat().st_size,"version":tag,"max_relative_path":max_path,"max_relative_directory":max_dir,"max_runtime_root":root_budget}))
 def offline():
     archive=DIST/"Backbone-Connect-Offline-Windows-x64.zip"
     with zipfile.ZipFile(archive,"w",zipfile.ZIP_STORED) as z:

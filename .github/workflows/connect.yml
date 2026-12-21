@@ -24,7 +24,7 @@ jobs:
       - name: Build embedded runtime and lock payload hash
         shell: pwsh
         run: |
-          $tag = "connect-v1.0.0-rc.1-$env:GITHUB_RUN_NUMBER"
+          $tag = "connect-v1.0.0-rc.2-$env:GITHUB_RUN_NUMBER"
           python sdk/connect/pack.py bundle $tag
           if ($LASTEXITCODE -ne 0) { throw "Payload build failed" }
           "CONNECT_TAG=$tag" >> $env:GITHUB_ENV
@@ -39,12 +39,30 @@ jobs:
           & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 "/win32icon:$icon" "/out:$exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll $source $config
           if ($LASTEXITCODE -ne 0) { throw "Launcher compile failed" }
           if ((Get-Item dist/connect/Backbone-Connect.exe).Length -gt 1000000) { throw "Launcher exceeds 1 MB" }
-          $verify=Start-Process -FilePath (Resolve-Path dist/connect/Backbone-Connect.exe) -ArgumentList @('--verify-package',(Resolve-Path dist/connect/Backbone-Connect-Runtime.zip).Path) -PassThru -Wait
-          if ($verify.ExitCode -ne 0) { throw "Launcher ZIP verification failed" }
-      - name: Verify embedded Python actual pairing and real model synthesis
+      - name: Windows MAX_PATH regression - install the actual archive into short per-user root
         shell: pwsh
         run: |
-          & build/connect/payload/runtime/python.exe -B build/connect/payload/sdk/connect/connect.py --self-test --offline --model build/connect/Backbone-Hybrid.bbm --home build/connect/smoke-home --port 0
+          $exe = (Resolve-Path dist/connect/Backbone-Connect.exe).Path
+          $archive = (Resolve-Path dist/connect/Backbone-Connect-Runtime.zip).Path
+          # Mimic a long model home, while exercising the normal runtime root selection.
+          $env:BACKBONE_HOME = Join-Path $env:LOCALAPPDATA "CVNSS4.0/Backbone/long-data-home-for-regression"
+          Remove-Item Env:BACKBONE_RUNTIME_HOME -ErrorAction SilentlyContinue
+          $verify=Start-Process -FilePath $exe -ArgumentList @('--verify-install',('"' + $archive + '"')) -PassThru -Wait
+          if ($verify.ExitCode -ne 0) { throw "Actual short-path launcher install or reuse failed" }
+          $child = "r-" + (Get-FileHash $archive -Algorithm SHA256).Hash.Substring(0,16).ToLowerInvariant()
+          $candidates = @((Join-Path $env:LOCALAPPDATA "BBR/$child"),(Join-Path $env:USERPROFILE "BBR/$child"))
+          $installed = $candidates | Where-Object { Test-Path (Join-Path $_ "runtime/python.exe") } | Select-Object -First 1
+          if (-not $installed) { throw "Verified runtime not found in per-user short directory" }
+          if (Test-Path (Join-Path $env:BACKBONE_HOME "connect-app")) { throw "Runtime was installed under long data home" }
+          $longFile = Get-ChildItem $installed -File -Recurse | Sort-Object { $_.FullName.Length } -Descending | Select-Object -First 1
+          $longDir = Get-ChildItem $installed -Directory -Recurse | Sort-Object { $_.FullName.Length } -Descending | Select-Object -First 1
+          if ($longFile.FullName.Length -gt 250 -or $longDir.FullName.Length -gt 240) { throw "Win32 path budget exceeded" }
+          Write-Host "MAX_PATH PASS: max file=$($longFile.FullName.Length); max directory=$($longDir.FullName.Length)"
+          "CONNECT_INSTALLED=$installed" >> $env:GITHUB_ENV
+      - name: Verify installed embedded Python actual pairing and real model synthesis
+        shell: pwsh
+        run: |
+          & (Join-Path $env:CONNECT_INSTALLED "runtime/python.exe") -B (Join-Path $env:CONNECT_INSTALLED "sdk/connect/connect.py") --self-test --offline --model (Resolve-Path build/connect/Backbone-Hybrid.bbm).Path --home (Join-Path $PWD "build/connect/smoke-home") --port 0
           if ($LASTEXITCODE -ne 0) { throw "Real embedded runtime failed" }
           Get-Content connect-smoke.json
           Copy-Item connect-smoke.json,connect-smoke.wav dist/connect/
@@ -56,5 +74,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:CONNECT_TAG --target $env:GITHUB_SHA --title "Backbone Connect v1.0.0-rc.1 Windows" --prerelease --notes "Release candidate; one-click launcher, automatic one-use browser pairing, packed runtime or complete offline ZIP. Hybrid experimental ONNX compatibility. Unsigned Windows launcher. No manual Python setup. First start prepares shared cache." dist/connect/Backbone-Connect.exe dist/connect/Backbone-Connect-Runtime.zip dist/connect/Backbone-Connect-Offline-Windows-x64.zip dist/connect/SHA256SUMS.txt dist/connect/connect-smoke.json dist/connect/connect-smoke.wav
+          gh release create $env:CONNECT_TAG --target $env:GITHUB_SHA --title "Backbone Connect v1.0.0-rc.2 Windows" --prerelease --notes "Windows MAX_PATH hotfix; release candidate; one-click launcher, automatic one-use browser pairing, packed runtime or complete offline ZIP. Hybrid experimental ONNX compatibility. Unsigned Windows launcher. No manual Python setup. First start prepares shared cache." dist/connect/Backbone-Connect.exe dist/connect/Backbone-Connect-Runtime.zip dist/connect/Backbone-Connect-Offline-Windows-x64.zip dist/connect/SHA256SUMS.txt dist/connect/connect-smoke.json dist/connect/connect-smoke.wav
           if ($LASTEXITCODE -ne 0) { throw "Release failed" }

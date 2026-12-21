@@ -1,3 +1,31 @@
+# Backbone Connect v1.0.0-rc.2 — Windows MAX_PATH hotfix
+
+Fixes the .NET Framework "The specified path, file name, or both are too long"
+error reported on Windows 10. No registry or long-path group-policy change.
+
+- Runtime, including the embedded Python and dependencies, uses a short
+  per-user root: `%LOCALAPPDATA%\BBR\r-<archive-hash-prefix>` or
+  `%USERPROFILE%\BBR` if the first root is too long.
+- Staging and rollback are short siblings, not nested under the old version
+  directory. The archive and every file retain SHA-256 verification.
+- Existing model packs and compatibility cache remain at the original
+  `%LOCALAPPDATA%\CVNSS4.0\Backbone` (or BACKBONE_HOME) and are reused.
+  The installer does not delete the existing data or legacy install.
+- For unusual profile paths, use BACKBONE_RUNTIME_HOME to select a short
+  writable directory owned by the user. No administrator privileges required.
+
+**Upgrade:** download the new release's EXE and matching
+Backbone-Connect-Runtime.zip, replace those two files in the extracted offline
+folder, and keep Backbone-Hybrid.bbm. Alternatively download the new offline ZIP.
+Do not mix an old EXE or runtime ZIP with the new one. Close the old Connect
+window before opening the new EXE. For a fresh online installation use only the
+new EXE in a folder without an old Runtime ZIP.
+
+The Windows release workflow now runs the actual EXE's installation and
+idempotent reuse checks, measures the longest installed path, then runs
+the actual installed embedded Python and a real-model WAV smoke before publishing.
+Artifacts remain unsigned and experimental.
+
 # Backbone Connect — 1.0 RC integration
 
 The Connect runtime now shares the bounded job scheduler and API v1 contracts. Existing one-use pairing, verified embedded Python and Hybrid pack remain. New release artifacts require packaging and real-model smoke CI. Historical v0.1 instructions and artifacts follow.
@@ -18,8 +46,8 @@ code-signed, so Windows reputation warnings remain possible.
 - Offline: extract Backbone-Connect-Offline-Windows-x64.zip, then run
   Backbone-Connect.exe. The archive includes the runtime ZIP and Hybrid
   pack. This avoids first-start downloads and opens the identical local Studio. Use “Mở website” to open the public site. Do not run directly inside ZIP.
-- Later starts reuse all files in %LOCALAPPDATA%\CVNSS4.0\Backbone
-  (or BACKBONE_HOME). Prepare roughly 1.5–2 GB free disk for runtime,
+- Later starts reuse model files in %LOCALAPPDATA%\CVNSS4.0\Backbone
+  (or BACKBONE_HOME); rc.2 runtime binaries use the separate short root described above. Prepare roughly 1.5–2 GB free disk for runtime,
   pack, reconstructed ONNX cache, and temporary extraction. Actual disk
   use depends on packaging and existing caches. Does not use the lower
   quality Full-T5 by default.
