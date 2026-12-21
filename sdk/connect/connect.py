@@ -213,6 +213,7 @@ def run_smoke(server):
     emit("SMOKE",json.dumps(result))
 
 def main():
+    if hasattr(sys.stdout,"reconfigure"):sys.stdout.reconfigure(encoding="utf-8",errors="replace")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--home",type=Path,default=serve.store.default_root());p.add_argument("--model",type=Path)
     p.add_argument("--offline",action="store_true");p.add_argument("--self-test",action="store_true")

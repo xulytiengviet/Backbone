@@ -183,7 +183,7 @@ class ConnectForm:Form {
       else if(e.Data.StartsWith("BB:ERROR:"))SetStatus("Lỗi: "+e.Data.Substring(9));
     };
     worker.ErrorDataReceived+=(s,e)=>{}; // drain stderr; avoid logging user text or credentials
-    worker.Exited+=(s,e)=>UI(()=>{web.Enabled=local.Enabled=false;bar.Style=ProgressBarStyle.Continuous;if(status.Text.StartsWith("Đã sẵn sàng"))status.Text="Runtime đã dừng.";});
+    worker.Exited+=(s,e)=>UI(()=>{web.Enabled=local.Enabled=false;bar.Style=ProgressBarStyle.Continuous;if(!status.Text.StartsWith("Lỗi:"))status.Text="Runtime đã dừng. Hãy mở lại Backbone Connect.";});
     if(!worker.Start())throw new InvalidOperationException("Cannot start embedded runtime.");
     worker.BeginOutputReadLine();worker.BeginErrorReadLine();
   }

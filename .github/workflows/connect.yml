@@ -32,7 +32,11 @@ jobs:
         shell: pwsh
         run: |
           $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 /win32icon:build/connect/connect.ico /out:dist/connect/Backbone-Connect.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll sdk/connect/Launcher.cs build/connect/PayloadConfig.cs
+          $icon = (Resolve-Path 'build\connect\connect.ico').Path
+          $source = (Resolve-Path 'sdk\connect\Launcher.cs').Path
+          $config = (Resolve-Path 'build\connect\PayloadConfig.cs').Path
+          $exe = Join-Path (Resolve-Path 'dist\connect').Path 'Backbone-Connect.exe'
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 "/win32icon:$icon" "/out:$exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll $source $config
           if ($LASTEXITCODE -ne 0) { throw "Launcher compile failed" }
           if ((Get-Item dist/connect/Backbone-Connect.exe).Length -gt 1000000) { throw "Launcher exceeds 1 MB" }
           $verify=Start-Process -FilePath (Resolve-Path dist/connect/Backbone-Connect.exe) -ArgumentList @('--verify-package',(Resolve-Path dist/connect/Backbone-Connect-Runtime.zip).Path) -PassThru -Wait
