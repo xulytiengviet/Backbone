@@ -8,6 +8,6 @@
 <label for="token">Token phiên làm việc</label><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Token hiển thị trong cửa sổ dịch vụ"><button id="connect">Kết nối</button></div>
 <p id="status" role="status" aria-live="polite">Chưa kết nối</p>
 <label for="voice">Giọng đọc</label><select id="voice" disabled><option>Chưa kết nối</option></select>
-<label for="text">Văn bản <small id="count"></small></label><textarea id="text" maxlength="240">Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.</textarea>
-<div class="actions"><button id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Dừng chờ</button><button class="secondary" id="download" disabled>Tải WAV</button></div>
-<audio id="audio" controls preload="none"></audio><small>Model xử lý trên PC. Token không được lưu. Dừng chờ không hủy lượt suy luận đang chạy trên CPU.</small></main></body></html>
+<label for="text">Văn bản <small id="count"></small></label><textarea id="text" maxlength="4800">Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.</textarea>
+<div class="actions"><button id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Hủy tác vụ</button><button class="secondary" id="download" disabled>Tải WAV</button></div>
+<audio id="audio" controls preload="none"></audio><small>Model xử lý trên PC. Token không được lưu. Hủy tác vụ có hiệu lực giữa các đoạn, không ngắt toán tử inference đang chạy trên CPU.</small></main></body></html>

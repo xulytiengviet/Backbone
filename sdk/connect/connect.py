@@ -104,12 +104,8 @@ class Pairing:
 
 class ConnectServer(serve.Server):
     def __init__(self,port,engine,token):
-        # serve.Server fixes its handler type; initialize its base directly.
-        self.engine,self.token,self.origins=engine,token,{PUBLIC_ORIGIN}
         self.pairing=Pairing()
-        serve.ThreadingHTTPServer.__init__(self,("127.0.0.1",port),ConnectHandler)
-        self.hosts={f"127.0.0.1:{self.server_port}",f"localhost:{self.server_port}"}
-        self.same_origins={"http://"+h for h in self.hosts}
+        super().__init__(port,engine,token,{PUBLIC_ORIGIN},handler=ConnectHandler)
 
 class ConnectHandler(serve.Handler):
     assets={
@@ -121,6 +117,7 @@ class ConnectHandler(serve.Handler):
         "/site/sample.wav":("site/sample.wav","audio/wav"),
         "/sdk/web/backbone.js":("sdk/web/backbone.js","text/javascript; charset=utf-8"),
         "/sdk/web/backbone.mjs":("sdk/web/backbone.mjs","text/javascript; charset=utf-8"),
+        "/docs/openapi.json":("docs/openapi.json","application/json"),
     }
     def respond(self,status,body=b"",mime="application/json; charset=utf-8"):
         # Same-origin mirror has external stylesheet and local sample.

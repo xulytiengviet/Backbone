@@ -1,4 +1,4 @@
-# Backbone Web SDK v0.1.0
+# Backbone Web SDK v1.0.0-rc.1
 Vietnamese TTS SDK for HTML, classic JS or ES modules. Uses one local
 Backbone v0.2.0 BBMOD2 pack and a shared compatibility provider; **this
 is not browser-native WASM TTS**. JavaScript does not download any weights.
@@ -81,8 +81,7 @@ For modules copy both `backbone.js` and `backbone.mjs`:
  
 For cancellation of synthesize use AbortController; it stops waiting on the
 client, not the CPU computation. Text limit: 240 Unicode characters per
-request; split at sentence boundaries for longer documents. One concurrent
-generation; BUSY (HTTP 429) means retry later. No clone, streaming, voice
+request; split at sentence boundaries for longer documents. Runtime 1.0 RC uses one inference worker and a bounded queue; BUSY (HTTP 429) means retry later. Old servers still run one request. No clone, streaming, voice
 quality certification, or full native end-to-end TTS yet.
 
 ## HTTP API v1
@@ -100,3 +99,21 @@ without an independently secured production gateway.
 ## License
 Apache-2.0 SDK. See vendor/SOURCE.md and upstream notices.
 Model provenance and quality limits: ../../docs/BBMOD2.md.
+
+
+## 1.0 RC additions (require the 1.0 RC runtime)
+
+- capabilities(), models(): discovery, independent of engine implementation.
+- submit(text, options), jobStatus(id), jobAudio(id), cancelJob(id):
+  queued jobs with up to 4800 Unicode code points.
+- synthesizeDocument(text, {voice,signal,onProgress}): submit + poll + WAV.
+  Abort requests cancel between segments, not during an active ONNX call.
+- Voice entries expose stable_id alongside legacy id (both accepted).
+- backbone.d.ts provides TypeScript declarations.
+- REST definitions: ../../docs/openapi.json.
+- Completed jobs are transient (up to 300 s, bounded retention).
+- Start-Backbone.cmd handles shared setup on Windows with Python installed.
+  For the Pages origin, use Start-Backbone.cmd -AllowWebsite.
+
+No streaming, voice cloning, signed self-contained installer, cloud backend or
+native TTS graph is claimed. See ../../docs/LTS.md for required real-model evidence.

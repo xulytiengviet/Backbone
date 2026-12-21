@@ -15,6 +15,9 @@ class Dummy:
     presets={default:None}
     def status(self):return {"ready":True}
     def list_voices(self):return [{"id":self.default,"name":self.default}]
+    def synthesize(self,text,voice):
+        from jobs import wav_bytes
+        return wav_bytes(b"\x01\x00"*480)
 
 class Tests(unittest.TestCase):
     @classmethod
@@ -43,6 +46,19 @@ class Tests(unittest.TestCase):
         self.assertEqual(json.loads(body)["token"],"t"*43)
         self.assertEqual(self.req("POST","/v1/pair",{"code":code},h)[0],401)
         self.assertEqual(self.req("GET","/v1/status",headers={"Authorization":"Bearer "+"t"*43})[0],200)
+    def test_shared_scheduler(self):
+        h={"Authorization":"Bearer "+"t"*43,"Content-Type":"application/json"}
+        status,_,body=self.req("POST","/v1/jobs",{"text":"Xin chào. "*80},h)
+        self.assertEqual(status,202)
+        path="/v1/jobs/"+json.loads(body)["id"]
+        for _ in range(100):
+            status,_,body=self.req("GET",path,headers=h)
+            self.assertEqual(status,200)
+            if json.loads(body)["state"]=="done":break
+            time.sleep(.01)
+        status,_,audio=self.req("GET",path+"/audio",headers=h)
+        self.assertEqual(status,200)
+        self.assertEqual(audio[:4],b"RIFF")
     def test_expiry(self):
         b=connect.Pairing(ttl=-1);self.assertFalse(b.consume(b.issue()))
     def test_preflight(self):

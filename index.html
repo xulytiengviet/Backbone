@@ -20,8 +20,8 @@
   </header>
   <main>
     <section class="intro">
-      <div><p class="eyebrow">Backbone v0.2.0 · Connect v0.1.0</p><h1>Tổng hợp giọng nói<br class="desktop-break"> tiếng Việt.</h1><p class="lead">Tạo âm thanh từ văn bản bằng một kho model AI dùng chung trên PC. Chạy Backbone Connect một lần, website tự dùng model trên PC; không tải trọng số lên trình duyệt.</p></div>
-      <div class="intro-metrics"><div><strong>5,37 KB</strong><span>SDK JavaScript</span></div><div><strong>48 kHz</strong><span>WAV PCM16</span></div><div><strong>25</strong><span>Giọng preset trong bản Hybrid</span></div></div>
+      <div><p class="eyebrow">Backbone v1.0.0-rc.1 · Shared Voice Runtime</p><h1>Một lõi giọng nói.<br class="desktop-break"> Nhiều ứng dụng.</h1><p class="lead">Tạo âm thanh từ văn bản bằng một kho model AI dùng chung trên PC. Chạy Backbone Connect một lần, website tự dùng model trên PC; không tải trọng số lên trình duyệt.</p></div>
+      <div class="intro-metrics"><div><strong>JS / TS</strong><span>SDK JavaScript</span></div><div><strong>48 kHz</strong><span>WAV PCM16</span></div><div><strong>25</strong><span>Giọng preset trong bản Hybrid</span></div></div>
     </section>
 
     <div class="layout">
@@ -32,7 +32,7 @@
         <div class="text-tools"><button class="link-button" id="example" type="button">Dùng câu mẫu</button><button class="link-button" id="clear" type="button">Xóa văn bản</button></div>
         <label for="voice">Giọng đọc</label>
         <select id="voice" disabled><option value="">Kết nối Backbone để chọn giọng</option></select>
-        <div class="actions"><button class="primary" id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Dừng chờ</button></div>
+        <div class="actions"><button class="primary" id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Hủy tác vụ</button></div>
         <p id="generation-status" class="feedback" role="status" aria-live="polite">Để tạo audio mới, hãy kết nối dịch vụ ở bên cạnh.</p>
         <div class="output" aria-labelledby="output-title">
           <div class="output-heading"><h3 id="output-title">Kết quả tổng hợp</h3><span id="output-info">Chưa có audio</span></div>
@@ -45,13 +45,13 @@
         <section class="card connect" id="setup" aria-labelledby="setup-title">
           <div class="card-heading"><div><h2 id="setup-title">Kết nối Backbone</h2><p>Runtime nội bộ trên PC</p></div><span class="local-icon" aria-hidden="true">◉</span></div>
           <div class="endpoint"><span>Địa chỉ runtime</span><code>127.0.0.1:8765</code></div>
-          <p class="connect-instruction">Chỉ cần chạy Backbone Connect. Trình duyệt sẽ tự mở Studio và kết nối, không phải nhập token.</p>
-          <div class="connect-actions"><a class="primary" id="get-connect" href="https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect.exe">Tải EXE · 26 KB</a><button id="disconnect" class="secondary" disabled>Ngắt</button></div>
+          <p class="connect-instruction">Chạy Backbone Connect để tự ghép nối. Bản RC mới sẽ được phát hành sau khi CI kiểm tra. Connect v0.1 vẫn hoạt động với chế độ 240 ký tự.</p>
+          <div class="connect-actions"><a class="primary" id="get-connect" href="https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect.exe">Connect v0.1 · 26 KB</a><button id="disconnect" class="secondary" disabled>Ngắt</button></div>
           <p id="connection-status" role="status" aria-live="polite" class="feedback">Chưa kết nối. Mở Backbone Connect nếu đã tải.</p>
-          <p class="note"><a id="get-offline" href="https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect-Offline-Windows-x64.zip">Gói offline · 223 MB</a> · bao gồm model và runtime.</p>
-          <details class="setup-detail"><summary>Trợ giúp kết nối</summary>
+          <p class="note"><a id="get-offline" href="https://github.com/xulytiengviet/Backbone/releases/download/connect-v0.1.0-2/Backbone-Connect-Offline-Windows-x64.zip">Gói offline v0.1 · 223 MB</a> · bao gồm model và runtime.</p>
+          <p class="note"><a href="https://github.com/xulytiengviet/Backbone/releases">Các bản Connect (bao gồm RC khi CI thành công)</a> · <a href="https://github.com/xulytiengviet/Backbone/archive/refs/heads/main.zip">Mã nguồn RC</a></p><details class="setup-detail"><summary>Trợ giúp kết nối</summary>
             <p>Chạy EXE và giữ cửa sổ Backbone Connect mở. Lần đầu runtime tự tải 92,36 MB; nếu không có model Hybrid đã xác minh, tự tải thêm 130,60 MB. Lần sau dùng lại. Bản offline không cần tải thêm. EXE chưa ký số nên Windows có thể hiện cảnh báo uy tín. Nếu trình duyệt yêu cầu quyền mạng cục bộ, cho phép truy cập localhost. Nếu bị chặn hoặc không có Internet, chọn <strong>Mở bản nội bộ</strong> trong Connect.</p>
-            <p>Đã chạy dịch vụ SDK cũ? Có thể kết nối thủ công dưới đây.</p>
+            <p>Mã nguồn RC có thể chạy với Start-Backbone.cmd (cần Python 3.12 x64; dùng -AllowWebsite trong Terminal nếu kết nối Pages). Đã chạy dịch vụ SDK cũ? Có thể kết nối thủ công dưới đây.</p>
             <label for="token">Token phiên làm việc (tùy chọn)</label>
             <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token từ runtime cũ">
             <button id="connect" class="secondary manual-connect">Kết nối thủ công</button>
@@ -70,7 +70,7 @@
 
     <section class="card developer" id="developers" aria-labelledby="dev-title">
       <div><p class="eyebrow">Dành cho developer</p><h2 id="dev-title">Nhúng Backbone vào ứng dụng của bạn</h2><p>SDK không có thư viện JavaScript phụ thuộc. Dịch vụ localhost dùng chung model đã cài, hỗ trợ chọn giọng và trả về WAV Blob. Connect tự ghép nối phiên; ứng dụng riêng có thể sử dụng token và origin được cấp phép.</p>
-        <div class="dev-links"><a class="primary" href="https://github.com/xulytiengviet/Backbone/releases/download/web-sdk-v0.1.0-1/backbone.js">Tải backbone.js</a><a class="secondary" href="https://github.com/xulytiengviet/Backbone/blob/main/sdk/web/README.md">Tài liệu SDK ↗</a></div>
+        <div class="dev-links"><a class="primary" href="./sdk/web/backbone.js">Mở SDK JavaScript</a><a class="secondary" href="https://github.com/xulytiengviet/Backbone/blob/main/sdk/web/README.md">Tài liệu SDK ↗</a><a class="secondary" href="./docs/openapi.json">OpenAPI JSON</a><a class="secondary" href="https://github.com/xulytiengviet/Backbone/blob/main/docs/LTS.md">Tiêu chí LTS ↗</a></div>
       </div>
       <div class="code-panel"><div class="code-header"><span>JavaScript</span><button class="copy" id="copy-sdk" type="button">Sao chép</button></div><pre><code id="sdk-code">&lt;script src="./backbone.js"&gt;&lt;/script&gt;
 &lt;script type="module"&gt;
@@ -84,7 +84,7 @@ const wav = await tts.synthesize(
 );
 &lt;/script&gt;</code></pre><p>Không nhúng token thật vào mã nguồn công khai.</p></div>
     </section>
-    <p class="disclaimer">Bản nghiên cứu: TTS hiện chạy thông qua Python/ONNX Runtime và kho cache tương thích trên PC. Không phải WASM TTS độc lập, chưa hỗ trợ clone giọng hoặc chứng nhận chất lượng. Audio mẫu không phải kết quả của văn bản bạn nhập.</p>
+    <p class="disclaimer">Ứng viên LTS 1.0 — chưa phải LTS đã nghiệm thu. TTS hiện chạy thông qua Python/ONNX Runtime và kho cache tương thích trên PC. Không phải WASM TTS độc lập, chưa hỗ trợ clone giọng hoặc chứng nhận chất lượng. Audio mẫu không phải kết quả của văn bản bạn nhập.</p>
   </main>
   <footer><span>Backbone · CVNSS4.0</span><span><a href="https://github.com/xulytiengviet/Backbone">Mã nguồn</a> · <a href="https://github.com/xulytiengviet/Backbone/releases/tag/web-sdk-v0.1.0-1">Bản phát hành</a></span></footer>
 </body>

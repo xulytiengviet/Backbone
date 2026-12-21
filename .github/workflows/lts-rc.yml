@@ -1,0 +1,51 @@
+name: Backbone 1.0 RC contracts
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: HTTP and SDK contract tests (synthetic provider)
+        run: |
+          python -m unittest discover -s tests -p test_runtime_rc.py -v
+          python -m unittest discover -s sdk/connect/tests -v
+      - name: Web syntax
+        run: |
+          node --check sdk/web/backbone.js
+          node --check sdk/web/demo.js
+          node --check site/app.js
+      - name: Native C/C++ ABI build
+        run: cmake -S native -B build/rc -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/rc --config Release
+      - if: runner.os == 'Linux'
+        run: python tests/native_fixture_rc.py build/rc/fixture.bbm build/rc/bbinspect
+      - if: runner.os == 'Windows'
+        run: python tests/native_fixture_rc.py build/rc/fixture.bbm build/rc/Release/bbinspect.exe
+      - name: Rust FFI fixture (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          BACKBONE_FIXTURE="$PWD/build/rc/fixture.bbm" BACKBONE_LIB_DIR="$PWD/build/rc" LD_LIBRARY_PATH="$PWD/build/rc" cargo test --manifest-path sdk/rust/Cargo.toml
+      - name: .NET SDK compile
+        run: dotnet build sdk/dotnet/Backbone.Voice.csproj -c Release
+      - name: Validate Windows launcher syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/Start-Backbone.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -ne 0) { throw ($errors | Out-String) }

@@ -1,3 +1,7 @@
+# Backbone Connect — 1.0 RC integration
+
+The Connect runtime now shares the bounded job scheduler and API v1 contracts. Existing one-use pairing, verified embedded Python and Hybrid pack remain. New release artifacts require packaging and real-model smoke CI. Historical v0.1 instructions and artifacts follow.
+
 # Backbone Connect v0.1.0 · Windows x64
 
 One click: download and run Backbone-Connect.exe, then the public Voice

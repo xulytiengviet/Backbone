@@ -2,7 +2,7 @@ name: Backbone Connect Windows release
 on:
   push:
     branches: [main]
-    paths: ['sdk/connect/**','.github/workflows/connect.yml']
+    paths: ['sdk/connect/**','sdk/web/**','site/**','index.html','docs/openapi.json','.github/workflows/connect.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
       - name: Build embedded runtime and lock payload hash
         shell: pwsh
         run: |
-          $tag = "connect-v0.1.0-$env:GITHUB_RUN_NUMBER"
+          $tag = "connect-v1.0.0-rc.1-$env:GITHUB_RUN_NUMBER"
           python sdk/connect/pack.py bundle $tag
           if ($LASTEXITCODE -ne 0) { throw "Payload build failed" }
           "CONNECT_TAG=$tag" >> $env:GITHUB_ENV
@@ -56,5 +56,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:CONNECT_TAG --target $env:GITHUB_SHA --title "Backbone Connect v0.1.0 Windows" --prerelease --notes "One-click launcher, automatic one-use browser pairing, packed runtime or complete offline ZIP. Hybrid experimental ONNX compatibility. Unsigned Windows launcher. No manual Python setup. First start prepares shared cache." dist/connect/Backbone-Connect.exe dist/connect/Backbone-Connect-Runtime.zip dist/connect/Backbone-Connect-Offline-Windows-x64.zip dist/connect/SHA256SUMS.txt dist/connect/connect-smoke.json dist/connect/connect-smoke.wav
+          gh release create $env:CONNECT_TAG --target $env:GITHUB_SHA --title "Backbone Connect v1.0.0-rc.1 Windows" --prerelease --notes "Release candidate; one-click launcher, automatic one-use browser pairing, packed runtime or complete offline ZIP. Hybrid experimental ONNX compatibility. Unsigned Windows launcher. No manual Python setup. First start prepares shared cache." dist/connect/Backbone-Connect.exe dist/connect/Backbone-Connect-Runtime.zip dist/connect/Backbone-Connect-Offline-Windows-x64.zip dist/connect/SHA256SUMS.txt dist/connect/connect-smoke.json dist/connect/connect-smoke.wav
           if ($LASTEXITCODE -ne 0) { throw "Release failed" }

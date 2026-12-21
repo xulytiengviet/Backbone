@@ -48,7 +48,7 @@ def bundle(tag):
         if dll.name.lower().startswith(("msvcp","vcruntime","concrt")):
             shutil.copy2(dll,runtime/dll.name)
     (runtime/"python312._pth").write_bytes(b"python312.zip\r\n.\r\n..\r\nLib\\site-packages\r\nimport site\r\n")
-    for path in ("backbone","sdk/web","sdk/connect","site"):
+    for path in ("backbone","sdk/web","sdk/connect","site","docs"):
         shutil.copytree(ROOT/path,PAYLOAD/path,ignore=shutil.ignore_patterns("__pycache__","*.pyc","tests"))
     for path in ("index.html","LICENSE","README.md"):
         shutil.copy2(ROOT/path,PAYLOAD/path)
