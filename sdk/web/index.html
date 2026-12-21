@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backbone Web TTS</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#192f38;background:#eef4f5}*{box-sizing:border-box}body{margin:0}main{max-width:720px;margin:40px auto;padding:28px;background:white;border:1px solid #d0e1e3;border-radius:16px}h1{font-size:29px;margin:0}p,small{color:#4e6570;line-height:1.5}label{display:block;font-weight:650;margin:18px 0 6px}input,textarea,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #b8cdd2;width:100%}textarea{resize:vertical;min-height:116px}button{background:#126b6b;color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:white;color:#145e63}.row{display:grid;grid-template-columns:1fr auto;gap:8px}.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.actions button{flex:1;width:auto}audio{width:100%;margin:16px 0}#status{min-height:24px}header{border-bottom:1px solid #dce7e9;margin-bottom:16px;padding-bottom:6px}@media(max-width:540px){main{margin:12px;padding:18px}.row{grid-template-columns:1fr}}
+</style><script defer src="backbone.js"></script><script defer src="demo.js"></script></head>
+<body><main><header><h1>Backbone Web TTS</h1><p>Giọng tiếng Việt · BBMOD2 · ONNX tương thích, bản nghiên cứu</p></header>
+<label for="token">Token phiên làm việc</label><div class="row"><input id="token" type="password" autocomplete="off" placeholder="Token hiển thị trong cửa sổ dịch vụ"><button id="connect">Kết nối</button></div>
+<p id="status" role="status" aria-live="polite">Chưa kết nối</p>
+<label for="voice">Giọng đọc</label><select id="voice" disabled><option>Chưa kết nối</option></select>
+<label for="text">Văn bản <small id="count"></small></label><textarea id="text" maxlength="240">Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.</textarea>
+<div class="actions"><button id="generate" disabled>Tạo audio WAV</button><button class="secondary" id="cancel" disabled>Dừng chờ</button><button class="secondary" id="download" disabled>Tải WAV</button></div>
+<audio id="audio" controls preload="none"></audio><small>Model xử lý trên PC. Token không được lưu. Dừng chờ không hủy lượt suy luận đang chạy trên CPU.</small></main></body></html>

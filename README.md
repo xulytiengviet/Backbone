@@ -172,3 +172,11 @@ FP32 được tái tạo. Clone cần thêm mô hình khác.
 
 [Provenance & giấy phép](docs/PROVENANCE.md) · [T5/1 wire format](docs/T5-FORMAT.md)
 · [Apache-2.0](LICENSE)
+
+## HTML / JavaScript TTS SDK
+
+[Backbone Web SDK v0.1.0](sdk/web/README.md): embed a small JavaScript
+client in HTML and use one local BBMOD2 model via a shared loopback
+speech compatibility service. Includes example page, WAV API, preset
+voices and token/CORS controls. Requires Python/ONNX compatibility
+runtime once on the PC; no per-page model downloads. Research only.
