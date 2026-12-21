@@ -1,0 +1,56 @@
+name: Backbone Connect Windows release
+on:
+  push:
+    branches: [main]
+    paths: ['sdk/connect/**','.github/workflows/connect.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pairing security and local mirror tests
+        run: python -m unittest discover -s sdk/connect/tests -v
+      - name: Build embedded runtime and lock payload hash
+        shell: pwsh
+        run: |
+          $tag = "connect-v0.1.0-$env:GITHUB_RUN_NUMBER"
+          python sdk/connect/pack.py bundle $tag
+          if ($LASTEXITCODE -ne 0) { throw "Payload build failed" }
+          "CONNECT_TAG=$tag" >> $env:GITHUB_ENV
+      - name: Compile Windows one-click launcher
+        shell: pwsh
+        run: |
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 /win32icon:build/connect/connect.ico /out:dist/connect/Backbone-Connect.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll sdk/connect/Launcher.cs build/connect/PayloadConfig.cs
+          if ($LASTEXITCODE -ne 0) { throw "Launcher compile failed" }
+          if ((Get-Item dist/connect/Backbone-Connect.exe).Length -gt 1000000) { throw "Launcher exceeds 1 MB" }
+          $verify=Start-Process -FilePath (Resolve-Path dist/connect/Backbone-Connect.exe) -ArgumentList @('--verify-package',(Resolve-Path dist/connect/Backbone-Connect-Runtime.zip).Path) -PassThru -Wait
+          if ($verify.ExitCode -ne 0) { throw "Launcher ZIP verification failed" }
+      - name: Verify embedded Python actual pairing and real model synthesis
+        shell: pwsh
+        run: |
+          & build/connect/payload/runtime/python.exe -B build/connect/payload/sdk/connect/connect.py --self-test --offline --model build/connect/Backbone-Hybrid.bbm --home build/connect/smoke-home --port 0
+          if ($LASTEXITCODE -ne 0) { throw "Real embedded runtime failed" }
+          Get-Content connect-smoke.json
+          Copy-Item connect-smoke.json,connect-smoke.wav dist/connect/
+      - name: Package offline all-in-one
+        run: python sdk/connect/pack.py offline
+      - name: Publish only verified artifacts
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:CONNECT_TAG --target $env:GITHUB_SHA --title "Backbone Connect v0.1.0 Windows" --prerelease --notes "One-click launcher, automatic one-use browser pairing, packed runtime or complete offline ZIP. Hybrid experimental ONNX compatibility. Unsigned Windows launcher. No manual Python setup. First start prepares shared cache." dist/connect/Backbone-Connect.exe dist/connect/Backbone-Connect-Runtime.zip dist/connect/Backbone-Connect-Offline-Windows-x64.zip dist/connect/SHA256SUMS.txt dist/connect/connect-smoke.json dist/connect/connect-smoke.wav
+          if ($LASTEXITCODE -ne 0) { throw "Release failed" }

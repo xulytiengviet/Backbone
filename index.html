@@ -14,13 +14,13 @@
   <header class="topbar">
     <div class="nav-inner">
       <a class="brand" href="./" aria-label="Backbone Voice Studio"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Backbone<span class="brand-sub">Voice Studio</span></span></a>
-      <nav aria-label="Điều hướng"><a href="#studio">Studio</a><a href="#setup">Cài đặt</a><a href="#developers">SDK</a></nav>
+      <nav aria-label="Điều hướng"><a href="#studio">Studio</a><a href="#setup">Kết nối</a><a href="#developers">SDK</a></nav>
       <a class="github-link" href="https://github.com/xulytiengviet/Backbone" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main>
     <section class="intro">
-      <div><p class="eyebrow">Backbone v0.2.0 · Web SDK v0.1.0</p><h1>Tổng hợp giọng nói<br class="desktop-break"> tiếng Việt.</h1><p class="lead">Tạo âm thanh từ văn bản bằng một kho model AI dùng chung trên PC. Website chỉ tải SDK JavaScript, không tải trọng số lên trình duyệt.</p></div>
+      <div><p class="eyebrow">Backbone v0.2.0 · Connect v0.1.0</p><h1>Tổng hợp giọng nói<br class="desktop-break"> tiếng Việt.</h1><p class="lead">Tạo âm thanh từ văn bản bằng một kho model AI dùng chung trên PC. Chạy Backbone Connect một lần, website tự dùng model trên PC; không tải trọng số lên trình duyệt.</p></div>
       <div class="intro-metrics"><div><strong>5,37 KB</strong><span>SDK JavaScript</span></div><div><strong>48 kHz</strong><span>WAV PCM16</span></div><div><strong>25</strong><span>Giọng preset trong bản Hybrid</span></div></div>
     </section>
 
@@ -45,23 +45,16 @@
         <section class="card connect" id="setup" aria-labelledby="setup-title">
           <div class="card-heading"><div><h2 id="setup-title">Kết nối Backbone</h2><p>Runtime nội bộ trên PC</p></div><span class="local-icon" aria-hidden="true">◉</span></div>
           <div class="endpoint"><span>Địa chỉ runtime</span><code>127.0.0.1:8765</code></div>
-          <label for="token">Token phiên làm việc</label>
-          <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Dán token từ cửa sổ dịch vụ">
-          <div class="connect-actions"><button id="connect" class="primary">Kết nối</button><button id="disconnect" class="secondary" disabled>Ngắt</button></div>
-          <p id="connection-status" role="status" aria-live="polite" class="feedback">Chưa kết nối. Token chỉ giữ trong bộ nhớ trang.</p>
-          <details class="setup-detail" open><summary>Hướng dẫn khởi động lần đầu</summary>
-            <ol>
-              <li><a href="https://github.com/xulytiengviet/Backbone/releases/download/web-sdk-v0.1.0-1/Backbone-Web-SDK.zip">Tải ZIP SDK</a> và giải nén. Cần Python 3.12 x64.</li>
-              <li>Trong thư mục vừa giải nén, cài phụ thuộc một lần:
-                <div class="command"><code>python -m pip install -r sdk/web/requirements.txt</code><button type="button" class="copy" data-copy="python -m pip install -r sdk/web/requirements.txt" aria-label="Sao chép lệnh cài phụ thuộc">Sao chép</button></div>
-              </li>
-              <li>Khởi động với model Hybrid đã cài:
-                <div class="command"><code>python sdk/web/serve.py --allow-origin https://xulytiengviet.github.io</code><button type="button" class="copy" data-copy="python sdk/web/serve.py --allow-origin https://xulytiengviet.github.io" aria-label="Sao chép lệnh chạy dịch vụ">Sao chép</button></div>
-                Nếu chưa có descriptor cài đặt, thêm <code>--model "đường-dẫn/Backbone-Hybrid.bbm"</code>. <a href="https://github.com/xulytiengviet/Backbone/releases/download/standalone-v0.2.0-2/Backbone-Hybrid.bbm">Tải Hybrid (130,6 MB)</a>.
-              </li>
-              <li>Dán token được in ra, nhấn Kết nối; cho phép truy cập mạng cục bộ nếu trình duyệt hỏi.</li>
-            </ol>
-            <p class="note">Nếu trình duyệt chặn localhost, mở <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener">demo nội bộ</a>. Không cần đổi cài đặt bảo mật của trình duyệt.</p>
+          <p class="connect-instruction">Chỉ cần chạy Backbone Connect. Trình duyệt sẽ tự mở Studio và kết nối, không phải nhập token.</p>
+          <div class="connect-actions"><a class="primary" id="get-connect" href="https://github.com/xulytiengviet/Backbone/releases">Tải Backbone Connect</a><button id="disconnect" class="secondary" disabled>Ngắt</button></div>
+          <p id="connection-status" role="status" aria-live="polite" class="feedback">Chưa kết nối. Mở Backbone Connect nếu đã tải.</p>
+          <p class="note"><a id="get-offline" href="https://github.com/xulytiengviet/Backbone/releases">Gói offline Windows x64</a> · bao gồm model và runtime.</p>
+          <details class="setup-detail"><summary>Trợ giúp kết nối</summary>
+            <p>Chạy EXE và giữ cửa sổ Backbone Connect mở. Lần đầu runtime chuẩn bị model, sau đó tái sử dụng trên PC. Nếu trình duyệt yêu cầu quyền mạng cục bộ, cho phép truy cập localhost. Nếu bị chặn hoặc không có Internet, chọn <strong>Mở bản nội bộ</strong> trong Connect.</p>
+            <p>Đã chạy dịch vụ SDK cũ? Có thể kết nối thủ công dưới đây.</p>
+            <label for="token">Token phiên làm việc (tùy chọn)</label>
+            <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token từ runtime cũ">
+            <button id="connect" class="secondary manual-connect">Kết nối thủ công</button>
           </details>
         </section>
         <section class="card sample" aria-labelledby="sample-title">
@@ -76,7 +69,7 @@
     </div>
 
     <section class="card developer" id="developers" aria-labelledby="dev-title">
-      <div><p class="eyebrow">Dành cho developer</p><h2 id="dev-title">Nhúng Backbone vào ứng dụng của bạn</h2><p>SDK không có thư viện JavaScript phụ thuộc. Dịch vụ localhost dùng chung model đã cài, hỗ trợ chọn giọng và trả về WAV Blob. Mỗi origin cần được cho phép và người dùng cung cấp token riêng.</p>
+      <div><p class="eyebrow">Dành cho developer</p><h2 id="dev-title">Nhúng Backbone vào ứng dụng của bạn</h2><p>SDK không có thư viện JavaScript phụ thuộc. Dịch vụ localhost dùng chung model đã cài, hỗ trợ chọn giọng và trả về WAV Blob. Connect tự ghép nối phiên; ứng dụng riêng có thể sử dụng token và origin được cấp phép.</p>
         <div class="dev-links"><a class="primary" href="https://github.com/xulytiengviet/Backbone/releases/download/web-sdk-v0.1.0-1/backbone.js">Tải backbone.js</a><a class="secondary" href="https://github.com/xulytiengviet/Backbone/blob/main/sdk/web/README.md">Tài liệu SDK ↗</a></div>
       </div>
       <div class="code-panel"><div class="code-header"><span>JavaScript</span><button class="copy" id="copy-sdk" type="button">Sao chép</button></div><pre><code id="sdk-code">&lt;script src="./backbone.js"&gt;&lt;/script&gt;

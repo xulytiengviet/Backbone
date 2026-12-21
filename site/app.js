@@ -1,7 +1,10 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const endpoint = "http://127.0.0.1:8765";
+  const endpoint = location.protocol === "http:" && ["127.0.0.1","localhost"].includes(location.hostname)
+    ? location.origin : "http://127.0.0.1:8765";
+  const pairingCode = new URLSearchParams(location.hash.slice(1)).get("pair");
+  if (pairingCode) history.replaceState(null, "", location.pathname + location.search);
   const sampleText = "Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.";
   let client = null, pending = null, objectURL = null, connecting = false, mode = null;
 
@@ -44,36 +47,55 @@
     if (error.code === "NETWORK_ERROR") return "Không kết nối được. Kiểm tra dịch vụ localhost, token, --allow-origin và quyền truy cập mạng cục bộ. Nếu bị chặn, dùng demo nội bộ.";
     return error.message || "Không thể hoàn thành yêu cầu.";
   };
+  async function connectWithToken(token) {
+    if (typeof BackboneTTS === "undefined") throw Error("Không tải được backbone.js.");
+    const next = BackboneTTS.create({endpoint, token, timeoutMs: 180000});
+    const info = await next.ready({timeoutMs: 12000});
+    const voices = await next.voices({timeoutMs: 12000});
+    if (!voices.length) throw Error("Runtime không trả về giọng preset.");
+    $("voice").replaceChildren(...voices.map(v => new Option(v.name, v.id, !!v.default, !!v.default)));
+    client = next; mode = info.model_mode;
+    $("token").value = "";
+    const name = mode === "backbone-t5" ? "Hybrid" : mode;
+    badge("ready", "Đã kết nối");
+    feedback("connection-status", name + " · " + voices.length + " giọng · " + info.sample_rate + " Hz · chế độ nghiên cứu");
+    feedback("generation-status", "Sẵn sàng. Chọn giọng và nhấn Tạo audio WAV.");
+  }
   $("connect").addEventListener("click", async () => {
     if (connecting || client) return;
     const token = $("token").value.trim();
     if (!token) { feedback("connection-status", "Hãy nhập token phiên làm việc.", true); $("token").focus(); return; }
     connecting = true; updateControls(); badge("busy", "Đang kết nối");
     feedback("connection-status", "Kiểm tra runtime và danh sách giọng...");
-    try {
-      if (typeof BackboneTTS === "undefined") throw Error("Không tải được backbone.js.");
-      const next = BackboneTTS.create({endpoint, token, timeoutMs: 180000});
-      const info = await next.ready({timeoutMs: 12000});
-      const voices = await next.voices({timeoutMs: 12000});
-      if (!voices.length) throw Error("Runtime không trả về giọng preset.");
-      $("voice").replaceChildren(...voices.map(v => new Option(v.name, v.id, !!v.default, !!v.default)));
-      client = next; mode = info.model_mode;
-      $("token").value = "";
-      const name = mode === "backbone-t5" ? "Hybrid" : mode;
-      badge("ready", "Đã kết nối");
-      feedback("connection-status", name + " · " + voices.length + " giọng · " + info.sample_rate + " Hz · chế độ nghiên cứu");
-      feedback("generation-status", "Sẵn sàng. Chọn giọng và nhấn Tạo audio WAV.");
-    } catch (error) {
-      badge("error", "Chưa kết nối");
-      feedback("connection-status", userError(error), true);
-    } finally { connecting = false; updateControls(); }
+    try { await connectWithToken(token); }
+    catch (error) { badge("error", "Chưa kết nối"); feedback("connection-status", userError(error), true); }
+    finally { connecting = false; updateControls(); }
   });
+  async function autoPair(code) {
+    if (!/^[A-Za-z0-9_-]{40,64}$/.test(code)) {
+      feedback("connection-status", "Mã ghép nối không hợp lệ. Mở lại Studio từ Backbone Connect.", true);return;
+    }
+    connecting = true; updateControls(); badge("busy", "Đang ghép nối");
+    feedback("connection-status", "Đang tự kết nối Backbone Connect...");
+    const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),30000);
+    try {
+      const response=await fetch(endpoint+"/v1/pair",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({code}),signal:controller.signal,credentials:"omit",cache:"no-store",redirect:"error"});
+      if (!response.ok) throw Error("Pairing expired");
+      const data=await response.json();
+      if(data.api_version!==1||typeof data.token!=="string"||!/^[A-Za-z0-9._~-]{32,256}$/.test(data.token))throw Error("Invalid pairing response");
+      await connectWithToken(data.token);
+    } catch (_) {
+      badge("error","Chưa kết nối");
+      feedback("connection-status","Không ghép nối được. Hãy dùng nút Mở website trong Backbone Connect để thử lại; nếu trình duyệt chặn localhost, chọn Mở bản nội bộ.",true);
+    } finally {clearTimeout(timer);connecting=false;updateControls();}
+  }
   $("disconnect").addEventListener("click", () => {
     if (pending) return;
     client?.stop(); client = null; mode = null;
     $("voice").replaceChildren(new Option("Kết nối Backbone để chọn giọng", ""));
     badge("offline", "Chưa kết nối"); 
-    feedback("connection-status", "Đã ngắt. Token phiên không được lưu.");
+    feedback("connection-status", "Đã ngắt. Mở lại Studio từ Backbone Connect để kết nối.");
     feedback("generation-status", "Kết nối Backbone để tạo audio mới.");
     updateControls();
   });
@@ -143,4 +165,5 @@
     pending?.abort(); client?.stop(); client = null; removeOutput();
   });
   count();
+  if(pairingCode) autoPair(pairingCode);
 })();
