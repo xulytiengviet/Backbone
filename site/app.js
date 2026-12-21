@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const endpoint = "http://127.0.0.1:8765";
   const sampleText = "Xin chào, đây là thử nghiệm giọng đọc tiếng Việt.";
-  let client = null, pending = null, objectURL = null, connecting = false, mode = null;
+  let client = null, pending = null, objectURL = null, connecting = false, mode = null, maxChars = 4800, jobs = false;
 
   const feedback = (id, text, error = false) => {
     $(id).textContent = text;
@@ -25,7 +25,7 @@
     $("stop-audio").disabled = !objectURL;
   }
   function count() {
-    $("count").textContent = [...$("text").value].length + "/240";
+    $("count").textContent = [...$("text").value].length + "/" + maxChars;
     updateControls();
   }
   function removeOutput() {
@@ -40,7 +40,7 @@
     if (error.status === 401) return "Token không đúng hoặc dịch vụ đã khởi động lại.";
     if (error.status === 403) return "Origin chưa được cho phép. Hãy chạy lệnh có --allow-origin trong hướng dẫn.";
     if (error.status === 429) return "Runtime đang xử lý một yêu cầu khác. Hãy đợi và thử lại.";
-    if (error.code === "ABORTED") return "Đã dừng chờ hoặc hết thời gian; runtime có thể vẫn đang hoàn tất lượt suy luận.";
+    if (error.code === "ABORTED") return "Đã yêu cầu hủy hoặc hết thời gian; đoạn inference đang chạy có thể cần hoàn tất.";
     if (error.code === "NETWORK_ERROR") return "Không kết nối được. Kiểm tra dịch vụ localhost, token, --allow-origin và quyền truy cập mạng cục bộ. Nếu bị chặn, dùng demo nội bộ.";
     return error.message || "Không thể hoàn thành yêu cầu.";
   };
@@ -55,6 +55,9 @@
       const next = BackboneTTS.create({endpoint, token, timeoutMs: 180000});
       const info = await next.ready({timeoutMs: 12000});
       const voices = await next.voices({timeoutMs: 12000});
+      const caps = await next.capabilities().catch(() => null);
+      jobs = caps?.jobs === true; maxChars = jobs ? caps.max_document_chars : info.max_text_chars || 240;
+      $("text").maxLength = maxChars; count();
       if (!voices.length) throw Error("Runtime không trả về giọng preset.");
       $("voice").replaceChildren(...voices.map(v => new Option(v.name, v.id, !!v.default, !!v.default)));
       client = next; mode = info.model_mode;
@@ -80,15 +83,16 @@
   $("generate").addEventListener("click", async () => {
     if (!client || pending) return;
     const text = $("text").value.trim();
-    if (!text || [...text].length > 240) {
-      feedback("generation-status", "Văn bản cần từ 1 đến 240 ký tự.", true); return;
+    if (!text || [...text].length > maxChars) {
+      feedback("generation-status", "Văn bản cần từ 1 đến " + maxChars + " ký tự.", true); return;
     }
     removeOutput(); $("sample-audio").pause();
     const task = pending = new AbortController();
     updateControls(); badge("busy", "Đang tổng hợp");
     feedback("generation-status", "Runtime đang tổng hợp giọng trên CPU...");
     try {
-      const wav = await client.synthesize(text, {voice: $("voice").value, signal: task.signal});
+      const method = jobs ? client.synthesizeDocument : client.synthesize;
+      const wav = await method(text, {voice: $("voice").value, signal: task.signal, onProgress: j => feedback("generation-status", "Đang xử lý: " + (j.completed ?? 0) + "/" + (j.total ?? 0) + " đoạn")});
       if (task.signal.aborted || pending !== task) return;
       objectURL = URL.createObjectURL(wav);
       $("result-audio").src = objectURL;
