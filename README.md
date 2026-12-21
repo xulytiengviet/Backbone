@@ -1,3 +1,32 @@
+# Backbone 1.0.0-rc.1 — Shared AI Voice Runtime
+
+**Release candidate, not LTS-approved.** One model store and shared inference
+service, many independently designed applications. The compatibility runtime
+loads one verified Hybrid BBMOD2, exposes a bounded job queue and document
+TTS, and keeps API v1 compatible with existing clients. Native model storage
+ABI remains v2; the provider still uses ONNX, not native packed end-to-end TTS.
+
+- [1.0 RC architecture and LTS gates](docs/LTS.md) · [REST API](docs/openapi.json)
+- [Web/JS/TS](sdk/web/) · [Python HTTP SDK](sdk/python/) · [.NET 8 SDK](sdk/dotnet/)
+- [C/C++ ABI](native/backbone.h) · [Rust native SDK](sdk/rust/)
+- [Voice Studio](https://xulytiengviet.github.io/Backbone/)
+
+Windows: download source ZIP, extract and launch `Start-Backbone.cmd` (Python
+3.12 x64 prerequisite). Run with `-AllowWebsite` to authorize the Pages
+origin after reviewing its scripts; then copy the private token to the demo.
+The launcher installs dependencies once in a shared user environment, reuses
+verified Hybrid pack, and starts the service. A signed self-contained installer
+and actual Windows hardware verification remain acceptance gates.
+
+```sh
+python -m unittest discover -s tests -p test_runtime_rc.py -v
+```
+
+The test provider is synthetic. Previous model experiment details are
+preserved below; they are not a 1.0 production quality certificate.
+
+---
+
 # Backbone v0.2.0 — Standalone Native AI System Library
 
 **Research preview** · [Releases](https://github.com/xulytiengviet/Backbone/releases) · [CI](https://github.com/xulytiengviet/Backbone/actions)
