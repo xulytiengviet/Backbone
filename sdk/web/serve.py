@@ -33,6 +33,7 @@ KNOWN = {
 }
 MAX_TEXT = 240
 MAX_BODY = 32768
+LEGACY_MAX_BODY = 16384
 ROUTES = {"/v1/status", "/v1/voices", "/v1/tts", "/v1/models", "/v1/capabilities", "/v1/jobs"}
 JOB_PATH = re.compile(r"/v1/jobs/([A-Za-z0-9_-]{24})(/audio)?")
 VERSION = "1.0.0-rc.1"
@@ -252,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
             self.error(415,"CONTENT_TYPE","Use JSON and Content-Length.");return
         try:size=int(self.headers.get("Content-Length","0"))
         except ValueError:size=0
-        if not 0<size<=MAX_BODY:self.error(413,"BODY_SIZE","Invalid body length.");return
+        if not 0<size<=(LEGACY_MAX_BODY if limit==MAX_TEXT else MAX_BODY):self.error(413,"BODY_SIZE","Invalid body length.");return
         try:
             data=json.loads(self.rfile.read(size).decode("utf-8"))
             if not isinstance(data,dict) or not set(data)<={"text","voice"}:raise ValueError()

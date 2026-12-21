@@ -8,7 +8,10 @@ class Fake:
     default="Hải Đăng";presets={default:None}
     def status(self):return {"ready":True}
     def list_voices(self):return [{"id":self.default}]
-    def synthesize(self,text,voice):return b"RIFF"+bytes(4)+b"WAVE"+bytes(32)
+    def synthesize(self,text,voice):
+        # Actual PCM16 WAV fixture: the RC scheduler deliberately rejects malformed RIFF headers.
+        from jobs import wav_bytes
+        return wav_bytes(b"\x01\x00"*480)
 class API(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

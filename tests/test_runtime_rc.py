@@ -110,6 +110,16 @@ class SchedulerTests(unittest.TestCase):
         parts=split_text(text)
         self.assertTrue(all(0<len(p)<=240 for p in parts))
         self.assertEqual("".join("".join(parts).split()),"".join(text.split()))
+    def test_malformed_audio_rejected(self):
+        class Invalid:
+            def synthesize(self,t,v):return b"RIFF"+bytes(4)+b"WAVE"+bytes(32)
+        sched=Scheduler(Invalid(),capacity=1)
+        try:
+            key=sched.submit("owner","Test","voice")
+            self.assertTrue(sched.wait(key,"owner",2))
+            self.assertEqual(sched.status(key,"owner")["state"],"failed")
+            self.assertIsNone(sched.audio(key,"owner"))
+        finally:sched.close()
     def test_capacity(self):
         event=threading.Event()
         class Slow:
